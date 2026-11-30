@@ -1,5 +1,22 @@
 # Changelog
 
+## Website Lead → Instant AI Reply + CRM v2 (2026-11-30) — now free
+
+Tested against 20 tricky leads ([tests/lead-gauntlet.json](tests/lead-gauntlet.json)). v1 (paid library only) broke on 11 of them (its AI cases were run with v1's prompt on Gemini, since its OpenAI model is being retired). v2 handled all 20 on our bench; no checker is perfect, so keep reading your alerts. v2 fixes:
+
+- **The AI step moves to Google Gemini** (default `gemini-3.5-flash-lite`, set in Config `model`). v1 called OpenAI's `gpt-4o-mini`, which OpenAI lists for shutdown on 2027-01-14; after that every v1 run would stop at the AI step.
+- **If the AI fails, the lead still gets an answer.** The AI step no longer ends the run on an error: the lead gets a short "we got your request, we'll call you" reply, the owner alert says AI DOWN, and the lead is logged.
+- **Phone-only leads are no longer dropped.** v1 ignored any lead without an email (no reply, no alert, no log). v2 logs it and emails you "CALL THIS LEAD".
+- **Field mapping fixed.** v1 took the first field containing "mail" as the email, so a "Mailing address" field above "Email" broke the run, and a "Company name" field became the person's name. v2 matches exact field names first and requires an "@".
+- **Rules in a system instruction, the lead's text marked as data.** The AI may not state prices, ranges, discounts, refunds, warranty terms or visit times, and may only state the facts you put in Config (`facts`, `pricePolicy`, `discounts`, `services`, `notServices`, `serviceArea`). It answers in the lead's language.
+- **Output checker.** Every AI reply is checked by code for prices, %/discounts/refunds/"free", visit-time promises, warranty terms, links and unsafe gas advice; a flagged reply is replaced by the safe short reply and the original goes to you in the alert.
+- **Fixed messages, no AI, for risky leads:** gas / carbon monoxide (leave, call the gas utility or 911 from outside), emergencies (your `onCallLine`), complaints/refund requests (the owner will call).
+- **Spam and links:** link + marketing pitches and honeypot fields get no reply and are logged as Spam; any other message with a link gets no automatic email (you review it).
+- **Duplicates:** the same email + message within `dedupeMinutes` (10) gets one reply.
+- **Log first:** the Leads row is written before any email is sent; a failed reply email is flagged REPLY FAILED in your alert.
+
+Upgrade: import the new `lead-instant-reply.json`, add a *Google Gemini(PaLM) Api* credential (key from aistudio.google.com) on **AI writes reply**, copy your values into the new **Config** (fill `services`, `serviceArea`, `facts`, `onCallLine`), connect Sheets/Gmail, deactivate v1, activate v2. The Leads sheet columns are unchanged.
+
 ## Missed Call Text-Back v3 (2026-11-24)
 
 Tested against 15 real-world call cases; fixed forwarded-call status, voicemail answer, blocked caller ID, open vs quiet hours; optional emergency line.

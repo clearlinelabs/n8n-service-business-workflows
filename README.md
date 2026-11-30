@@ -7,6 +7,7 @@ Free, tested n8n workflows for contractors, property managers and agencies, buil
 | Workflow | What it does | Starter |
 |---|---|---|
 | [Missed Call Text-Back](workflows/missed-call-textback.json) | When you miss a call, the caller gets a text within seconds ('Sorry we missed you — how can we help?') and the lead is logged. **v3:** tested against 15 real-world call cases; works with calls forwarded to your cell, voicemail pick-ups, blocked caller IDs, and an optional emergency line ([CHANGELOG](CHANGELOG.md)). | [starter sheet](https://docs.google.com/spreadsheets/d/1ZRAdDCmg9spx1caXlyuVfWjnLT6Tyyu0fGe-0qlmE64/copy) |
+| [Website Lead → Instant AI Reply + CRM](workflows/lead-instant-reply.json) | A new web-form lead gets a personal reply in seconds (Google Gemini), lands in your Leads sheet, and you get an alert. **v2:** tested against 20 tricky leads ([test cases](tests/lead-gauntlet.json)); the AI is told not to quote prices, offer discounts or promise visit times, and a code checker blocks replies that do; gas smells, emergencies and complaints get a fixed safe message; phone-only leads come to you as "call this lead"; spam and links get no automatic email; if the AI is down the lead still gets a reply ([CHANGELOG](CHANGELOG.md)). | [starter sheet](https://docs.google.com/spreadsheets/d/1L4SV5R0j3tzCt5iba5pDsmAnNSg-GDDZxUkjP18Y15I/copy) |
 | [Google Review Request Autopilot](workflows/review-requests.json) | Every finished job gets a polite review request (email + optional SMS) and one reminder — more 5-star reviews on autopilot. | [starter sheet](https://docs.google.com/spreadsheets/d/1VCCw8rXYUGX9unftKeQEXmbOJ61EMhDduA4pCvXbHEY/copy) |
 | [Overdue Invoice Reminder Sequence](workflows/invoice-reminders.json) | Friendly → firm → final reminders at 3, 10 and 20 days overdue, logged in your sheet. Get paid faster without awkward calls. | [starter sheet](https://docs.google.com/spreadsheets/d/1uQ7lc2KeayZCNimM6FyrFF_uU-Za8vXoW8IF2qWijk8/copy) |
 | [Payment Received → Thank-You Receipt](workflows/payment-receipts.json) | When an invoice is marked paid, the customer instantly gets a clean thank-you receipt by email — professional, automatic, logged. | [starter sheet](https://docs.google.com/spreadsheets/d/1p9MW8KeWAGQ6RTYavvfaQ4wuN4gTKFsbM630AcECs5I/copy) |
@@ -16,14 +17,13 @@ Free, tested n8n workflows for contractors, property managers and agencies, buil
 ### How to use
 1. In n8n: **Workflows → Import from file** → pick the `.json`.
 2. Make a copy of the starter Google Sheet (link above) and paste its ID into the **Config** node.
-3. Connect your Google Sheets / Gmail (and Twilio where used) credentials, test with your own email, then activate.
+3. Connect your Google Sheets / Gmail (and Twilio or a Google Gemini API key where used) credentials, test with your own email, then activate.
 
 Keep tab names and column headers as in the starter sheet - the workflows read them.
 
 ## More workflows
 The full library has 30 workflows (AI booking intake, vendor dispatch with follow-ups, tenant FAQ auto-answers, self-improving content calendar, AI lead scoring and more):
 
-- Website Lead → Instant AI Reply + CRM
 - Estimate Follow-Up Sequence
 - AI Inbox Triage & Draft Replies
 - Weekly Owner KPI Email
