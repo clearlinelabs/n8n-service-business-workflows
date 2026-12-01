@@ -16,6 +16,8 @@ Free, tested n8n workflows for contractors, property managers and agencies, buil
 | [Referral Request Sequence](workflows/referral-asks.json) | Two weeks after a happy job, customers get a friendly referral ask with your offer — word-of-mouth on autopilot. | [starter sheet](https://docs.google.com/spreadsheets/d/1av8K9wh6-7R9pUVXgxdSMkAjv6X0Yaeh472QfzPZGZU/copy) |
 | [Vendor Work Order Dispatch & Follow-Up](workflows/vendor-dispatch.json) | Assign a vendor and they get a clean work order by email; no confirmation in 24 h → up to 2 polite follow-ups, then you're alerted. | [starter sheet](https://docs.google.com/spreadsheets/d/1KuvWKOBgLaW4cPLU-k51emicWEKGk-czp2tgpujuc9c/copy) |
 
+Prefer one download? **All 7 as a single zip, with starter-sheet links and setup notes (free):** https://davidwrites4.gumroad.com/l/free-n8n-workflows
+
 ### How to use
 1. In n8n: **Workflows → Import from file** → pick the `.json`.
 2. Make a copy of the starter Google Sheet (link above) and paste its ID into the **Config** node.
