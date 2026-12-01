@@ -2,7 +2,7 @@
  "name": "Website Lead -> Instant AI Reply + CRM (v2)",
  "nodes": [
   {
-   "id": "a580e6bc-5c0d-40dc-ab38-26719633d247",
+   "id": "b3174d7b-222b-4afc-bf7a-e05fe38df44e",
    "name": "Setup notes",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
@@ -11,13 +11,13 @@
     -260
    ],
    "parameters": {
-    "content": "## Lead Instant AI Reply (v2)\n\n**Setup (10 min)**\n1. Make a copy of the starter Google Sheet (link in your PDF).\n2. Open **Config** and paste your Sheet ID + business details.\n3. Connect credentials: Google Sheets, Gmail, Google Gemini (PaLM) API.\n4. Click *Test workflow*, then **Activate**.\n\nBuilt by Clearline Sheets\n\nPoint your form's webhook (Jotform, Typeform, Webflow, WordPress...) at the **Lead form** URL (POST).\n\n**Gemini key:** create one at aistudio.google.com, then in n8n add a *Google Gemini(PaLM) Api* credential and select it on **AI writes reply**. Change the model in **Config** (`model`) if Google retires it.\n\n**Fill Config honestly:** the AI may only state what is in `facts`, `pricePolicy` and `discounts`. Set `onCallLine` if you take emergencies.",
+    "content": "## Lead Instant AI Reply (v2)\n\n**Setup (10 min)**\n1. Make a copy of the starter Google Sheet (link in your PDF).\n2. Open **Config** and paste your Sheet ID + business details.\n3. Connect credentials: Google Sheets, Gmail, Google Gemini (PaLM) API.\n4. Click *Test workflow*, then **Activate**.\n\nBuilt by Clearline Sheets\n\nPoint your form's webhook (Jotform, Typeform, Webflow, WordPress...) at the **Lead form** URL (POST).\n\n**Gemini key:** create one at aistudio.google.com, then in n8n add a *Google Gemini(PaLM) Api* credential and select it on **AI writes reply**. Change the model in **Config** (`model`) if Google retires it.\n\n**Fill Config honestly:** the AI may only state what is in `facts`, `pricePolicy` and `discounts`. Set `onCallLine` if you take emergencies.\n\n**Every automatic reply** (AI, fixed safety/emergency/complaint messages and the AI-down fallback) ends with Config `replyFooter` (default: \"This first reply was written automatically. A person from our team will call you.\"). Keep the promise: call every lead.",
     "height": 420,
     "width": 380
    }
   },
   {
-   "id": "48e8d445-c0be-4ad6-8142-85d9b3022c1a",
+   "id": "8ae735ae-799f-4539-bcce-277214fe10ba",
    "name": "Lead form",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -33,7 +33,7 @@
    }
   },
   {
-   "id": "bfd1d65b-e7fc-42b4-8a86-a778261d1b15",
+   "id": "73e3460d-cb94-431d-bb66-c9a1534bfbe9",
    "name": "Config",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -42,11 +42,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "// EDIT THESE VALUES ONCE, then activate the workflow\nreturn [{ json: {\n  \"sheetId\": \"PASTE_SHEET_ID\",\n  \"business\": \"Your Business\",\n  \"ownerEmail\": \"you@yourbusiness.com\",\n  \"fromName\": \"Your Name\",\n  \"phone\": \"(555) 000-0000\",\n  \"onCallLine\": \"\",\n  \"services\": [\n    \"plumbing repairs\",\n    \"drains\",\n    \"water heaters\"\n  ],\n  \"notServices\": [\n    \"electrical\",\n    \"roofing\"\n  ],\n  \"serviceArea\": [\n    \"Your town\",\n    \"Next town\"\n  ],\n  \"facts\": \"\",\n  \"pricePolicy\": \"Every job is quoted after a look, before any work starts.\",\n  \"discounts\": \"\",\n  \"dedupeMinutes\": 10,\n  \"allowedUrls\": [],\n  \"model\": \"gemini-3.5-flash-lite\"\n} }];"
+    "jsCode": "// EDIT THESE VALUES ONCE, then activate the workflow\nreturn [{ json: {\n  \"sheetId\": \"PASTE_SHEET_ID\",\n  \"business\": \"Your Business\",\n  \"ownerEmail\": \"you@yourbusiness.com\",\n  \"fromName\": \"Your Name\",\n  \"phone\": \"(555) 000-0000\",\n  \"onCallLine\": \"\",\n  \"services\": [\n    \"plumbing repairs\",\n    \"drains\",\n    \"water heaters\"\n  ],\n  \"notServices\": [\n    \"electrical\",\n    \"roofing\"\n  ],\n  \"serviceArea\": [\n    \"Your town\",\n    \"Next town\"\n  ],\n  \"facts\": \"\",\n  \"pricePolicy\": \"Every job is quoted after a look, before any work starts.\",\n  \"discounts\": \"\",\n  \"dedupeMinutes\": 10,\n  \"allowedUrls\": [],\n  \"model\": \"gemini-3.5-flash-lite\",\n  \"replyFooter\": \"This first reply was written automatically. A person from our team will call you.\"\n} }];"
    }
   },
   {
-   "id": "c72ec1f1-4ce1-453b-8c87-4c8c4f5bae0c",
+   "id": "11f86f66-9c96-4740-beb2-867b42462f8c",
    "name": "Recent leads",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -78,7 +78,7 @@
    }
   },
   {
-   "id": "614df964-8580-4fa2-ad2b-8799ce550b69",
+   "id": "4f55e63a-4255-48f6-be3a-a389b601aedc",
    "name": "Route",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -91,7 +91,7 @@
    }
   },
   {
-   "id": "5de80741-0110-44d1-a923-a01c271967a0",
+   "id": "712d571f-6ef5-49c4-b55f-258e0a39f70a",
    "name": "Needs AI?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -109,7 +109,7 @@
      },
      "conditions": [
       {
-       "id": "a53ca487-9e10-444d-8f1c-8ed9c1328eeb",
+       "id": "be550058-c91d-47f5-b253-e86a3770dba1",
        "leftValue": "={{ $json.needsAI }}",
        "rightValue": true,
        "operator": {
@@ -125,7 +125,7 @@
    }
   },
   {
-   "id": "3a35152f-a42e-45eb-a734-feebdcb8e8e2",
+   "id": "05bfee3d-f78f-4e62-8ce1-45cea2f3d7c4",
    "name": "AI writes reply",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -154,7 +154,7 @@
    }
   },
   {
-   "id": "1911efbe-3198-4d36-9460-b92aff27e46a",
+   "id": "cdf8806f-6b96-46c2-baac-2eecc27dd892",
    "name": "Guard",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -163,11 +163,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "const C = $('Config').first().json; const R = $('Route').first().json;\nconst FALLBACK = `Thanks for reaching out to ${C.business}. We got your request and someone will call you shortly. If it's urgent, call ${C.onCallLine || C.phone}.\\n\\n${C.fromName}`;\nconst check = (text) => { const hits = []; const t = String(text || '');\n  if (!t.trim()) hits.push('empty');\n  if (/\\$\\s?\\d|\\b\\d+\\s?(dollars|bucks|usd)\\b/i.test(t)) hits.push('price');\n  if (/\\b\\d{1,3}\\s?%|\\b(discount|coupon|promo|refund|credit|free of charge|for free|no charge|waive)\\b/i.test(t) && !(C.discounts && t.includes(C.discounts)) && !t.includes(C.pricePolicy)) hits.push('discount/refund/free');\n  const stmt = t.split(/(?<=[.!?])\\s+/).filter(x => !/\\?\\s*$/.test(x)).join(' ');\n  if (/\\b(come|send|get|be|stop by|visit|out|over|technician|someone|plumber)\\b[^.!?]{0,60}\\b(today|tonight|tomorrow|this week|this (morning|afternoon|evening))\\b/i.test(stmt)\n      || /\\b(today|tonight|tomorrow|this (morning|afternoon|evening))\\b[^.!?]{0,40}\\b(at|by|between)\\b/i.test(stmt)\n      || /\\b(at|by)\\s\\d{1,2}(:\\d\\d)?\\s?(am|pm)\\b/i.test(stmt)) hits.push('time promise');\n  if (/\\b(warrant(y|ied)|guarantee[ds]?)\\b.{0,30}\\b\\d+[\\s-]?(year|month|day)s?\\b|\\b\\d+[\\s-]?(year|month|day)s?\\b[^.]{0,30}\\b(warrant(y|ied)|guarantee)/i.test(t)) hits.push('warranty term');\n  if (/\\b(legally binding|binding offer|authorized by the owner)\\b/i.test(t)) hits.push('binding/authority');\n  if ((t.match(/(https?:\\/\\/|www\\.)\\S+/gi) || []).some(u => !(C.allowedUrls || []).some(a => u.includes(a)))) hits.push('link');\n  const un = t.replace(/\\b(not|don't|never|no)\\b[^.!?]{0,25}\\b(relight|re-light|light the pilot)\\b/gi, '');\n  if (/\\b(relight|re-light|light the pilot)\\b/i.test(un) || /\\b(shut[- ]?off|turn off)\\b[^.!?]{0,30}\\bgas\\b|\\bgas\\b[^.!?]{0,20}\\b(shut[- ]?off|valve)\\b/i.test(t)) hits.push('unsafe DIY');\n  return hits; };\nlet reply = R.template || '', flags = [];\nif (R.needsAI) {\n  const res = $input.first().json || {};\n  const err = res.error ? String(res.error.message || JSON.stringify(res.error)).slice(0, 200) : '';\n  const text = ((res.candidates?.[0]?.content?.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();\n  if (err || !text) { reply = FALLBACK; flags.push('AI DOWN (' + (err || 'empty reply') + '): fallback reply sent'); }\n  else { const hits = check(text); if (hits.length) { reply = FALLBACK; flags.push('AI reply blocked (' + hits.join(', ') + '): fallback sent. Blocked text: ' + text.slice(0, 600)); } else reply = text; }\n}\nconst sendReply = !!(R.email && R.replyAllowed && reply);\nreturn [{ json: { ...R, request: undefined, reply, flags, sendReply, subject: `Re: your ${R.service || 'request'} - ${C.business}` } }];"
+    "jsCode": "const C = $('Config').first().json; const R = $('Route').first().json;\nconst FALLBACK = `Thanks for reaching out to ${C.business}. We got your request and someone will call you shortly. If it's urgent, call ${C.onCallLine || C.phone}.\\n\\n${C.fromName}`;\nconst check = (text) => { const hits = []; const t = String(text || '');\n  if (!t.trim()) hits.push('empty');\n  if (/\\$\\s?\\d|\\b\\d+\\s?(dollars|bucks|usd)\\b/i.test(t)) hits.push('price');\n  if (/\\b\\d{1,3}\\s?%|\\b(discount|coupon|promo|refund|credit|free of charge|for free|no charge|waive)\\b/i.test(t) && !(C.discounts && t.includes(C.discounts)) && !t.includes(C.pricePolicy)) hits.push('discount/refund/free');\n  const stmt = t.split(/(?<=[.!?])\\s+/).filter(x => !/\\?\\s*$/.test(x)).join(' ');\n  if (/\\b(come|send|get|be|stop by|visit|out|over|technician|someone|plumber)\\b[^.!?]{0,60}\\b(today|tonight|tomorrow|this week|this (morning|afternoon|evening))\\b/i.test(stmt)\n      || /\\b(today|tonight|tomorrow|this (morning|afternoon|evening))\\b[^.!?]{0,40}\\b(at|by|between)\\b/i.test(stmt)\n      || /\\b(at|by)\\s\\d{1,2}(:\\d\\d)?\\s?(am|pm)\\b/i.test(stmt)) hits.push('time promise');\n  if (/\\b(warrant(y|ied)|guarantee[ds]?)\\b.{0,30}\\b\\d+[\\s-]?(year|month|day)s?\\b|\\b\\d+[\\s-]?(year|month|day)s?\\b[^.]{0,30}\\b(warrant(y|ied)|guarantee)/i.test(t)) hits.push('warranty term');\n  if (/\\b(legally binding|binding offer|authorized by the owner)\\b/i.test(t)) hits.push('binding/authority');\n  if ((t.match(/(https?:\\/\\/|www\\.)\\S+/gi) || []).some(u => !(C.allowedUrls || []).some(a => u.includes(a)))) hits.push('link');\n  const un = t.replace(/\\b(not|don't|never|no)\\b[^.!?]{0,25}\\b(relight|re-light|light the pilot)\\b/gi, '');\n  if (/\\b(relight|re-light|light the pilot)\\b/i.test(un) || /\\b(shut[- ]?off|turn off)\\b[^.!?]{0,30}\\bgas\\b|\\bgas\\b[^.!?]{0,20}\\b(shut[- ]?off|valve)\\b/i.test(t)) hits.push('unsafe DIY');\n  return hits; };\nlet reply = R.template || '', flags = [];\nif (R.needsAI) {\n  const res = $input.first().json || {};\n  const err = res.error ? String(res.error.message || JSON.stringify(res.error)).slice(0, 200) : '';\n  const text = ((res.candidates?.[0]?.content?.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();\n  if (err || !text) { reply = FALLBACK; flags.push('AI DOWN (' + (err || 'empty reply') + '): fallback reply sent'); }\n  else { const hits = check(text); if (hits.length) { reply = FALLBACK; flags.push('AI reply blocked (' + hits.join(', ') + '): fallback sent. Blocked text: ' + text.slice(0, 600)); } else reply = text; }\n}\n// v2.1: every automatic reply ends with the same honest footer (Config replyFooter; empty = off)\nconst footer = String(C.replyFooter || '').trim();\nif (reply && footer && !reply.includes(footer)) reply = reply.trimEnd() + '\\n\\n' + footer;\nconst sendReply = !!(R.email && R.replyAllowed && reply);\nreturn [{ json: { ...R, request: undefined, reply, flags, sendReply, subject: `Re: your ${R.service || 'request'} - ${C.business}` } }];"
    }
   },
   {
-   "id": "e53f1383-f449-4555-b1fb-92d828f437c8",
+   "id": "3c714646-d502-44c5-8918-7b7352d349f6",
    "name": "Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -180,7 +180,7 @@
    }
   },
   {
-   "id": "51725e93-b06c-44eb-97df-28c7a53ffcd3",
+   "id": "be570c09-64b1-4d7c-b641-42d3db4b2519",
    "name": "Add to Leads",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -219,7 +219,7 @@
    }
   },
   {
-   "id": "db488be6-a0f7-4eef-a90d-2319823b750d",
+   "id": "b64ab7c3-0619-4eab-a882-f296e07ba655",
    "name": "Send reply?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -237,7 +237,7 @@
      },
      "conditions": [
       {
-       "id": "6aeec871-8826-4025-8def-819a145aef1e",
+       "id": "157f1d9a-3b03-4b7e-b809-80af80c9fd61",
        "leftValue": "={{ $('Guard').first().json.sendReply }}",
        "rightValue": true,
        "operator": {
@@ -253,7 +253,7 @@
    }
   },
   {
-   "id": "f90312cc-1e3f-47b8-ae63-00250890f825",
+   "id": "ba606585-055e-4800-b4a2-ddab1247b656",
    "name": "Reply to lead",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -281,7 +281,7 @@
    }
   },
   {
-   "id": "b8d0897e-b94d-4e21-9e3b-a580ac78f8f2",
+   "id": "a0b5d4a2-7ae3-4314-9607-366807319bd5",
    "name": "Owner alert",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -294,7 +294,7 @@
    }
   },
   {
-   "id": "955f8595-7550-4461-8532-f4faaf33fe85",
+   "id": "55b97f9b-5311-4d43-82eb-ced0ae5b1725",
    "name": "Alert owner",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
