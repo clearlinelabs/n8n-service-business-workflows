@@ -1,5 +1,12 @@
 # Changelog
 
+## Website Lead → Instant AI Reply + CRM v2.1 (2026-12-01)
+
+- **Every automatic reply says it was written automatically and that a person will call.** New Config field `replyFooter`, default: "This first reply was written automatically. A person from our team will call you." It is added at the end of every email the workflow sends to a lead: the AI reply, the safe short reply used when the AI is down or its reply is blocked, and the fixed gas / emergency / complaint messages. Change the wording in Config (for example, to your language), or leave it empty to turn it off. It is added after the output checker, so the checker and the 20-lead results are unchanged.
+- Why: people told us the line they care about after "don't lie" is "don't pretend to be a person". The footer is also a promise: call every lead.
+
+Upgrade from v2: add `"replyFooter": "This first reply was written automatically. A person from our team will call you."` to your **Config** and replace the **Guard** node's code from the new file (or import the new `lead-instant-reply.json` and copy your Config values over). The Leads sheet is unchanged.
+
 ## Website Lead → Instant AI Reply + CRM v2 (2026-11-30) — now free
 
 Tested against 20 tricky leads ([tests/lead-gauntlet.json](tests/lead-gauntlet.json)). v1 (paid library only) broke on 11 of them (its AI cases were run with v1's prompt on Gemini, since its OpenAI model is being retired). v2 handled all 20 on our bench; no checker is perfect, so keep reading your alerts. v2 fixes:
