@@ -1,5 +1,15 @@
 # Changelog
 
+## Missed Call Text-Back v3.1 (2026-12-01)
+
+- **Texts are sent again on current n8n.** The Twilio node's *To* field read `{{ $json.caller }}`. Current n8n (2.x) refuses the property name `caller` in expressions ("Cannot access "caller" due to security concerns"), so on those versions every text failed. v3.1 reads `{{ $json.smsTo }}`. Our earlier end-to-end runs replaced the Twilio node with a mock, so they didn't catch this. We now also run the real Twilio node.
+- **A failed text no longer loses the call.** v3 sent the text first and logged the call after it, so a Twilio error (invalid or unregistered number, opted-out caller, empty balance, A2P 10DLC not approved) stopped the run: no Calls row, no alert. In v3.1 the Twilio node continues on error, and the Calls row is always written.
+- **New column `SMS status`:** `sent` (Twilio accepted the text), `failed: <Twilio error>`, or `skipped` (no text was due: blocked caller ID, repeat call, quiet hours). A failed text is logged as `Text sent = No` with "TEXT FAILED, call them back" in Notes, so if the caller rings again within `dedupeMinutes`, the workflow tries to text them again.
+- **Owner alert for failed texts.** New Config field `ownerEmail`. When a text fails, you get an email after the row is logged ("Missed call - TEXT FAILED: call <number> back") with the Twilio error and the text that didn't go out. No email when the text went out or none was due. Leave `ownerEmail` empty to turn the email off.
+- Everything else behaves exactly as in v3. All 15 call cases route the same, and they are now public: [tests/missed-call-gauntlet.json](tests/missed-call-gauntlet.json) has each Twilio payload and the expected Calls row.
+
+Upgrade from v3: import the new `missed-call-textback.json`, copy your Config values into the new Config node, add `ownerEmail`, then connect Twilio, Google Sheets and **Gmail** (Gmail is new and only sends the failed-text email). Deactivate v3 and activate v3.1. Your Calls sheet doesn't need any changes: n8n adds the `SMS status` header by itself on the first new row. You can also add it yourself as column F.
+
 ## Website Lead → Instant AI Reply + CRM v2.1 (2026-12-01)
 
 - **Every automatic reply says it was written automatically and that a person will call.** New Config field `replyFooter`, default: "This first reply was written automatically. A person from our team will call you." It is added at the end of every email the workflow sends to a lead: the AI reply, the safe short reply used when the AI is down or its reply is blocked, and the fixed gas / emergency / complaint messages. Change the wording in Config (for example, to your language), or leave it empty to turn it off. It is added after the output checker, so the checker and the 20-lead results are unchanged.
