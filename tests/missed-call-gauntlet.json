@@ -1,0 +1,526 @@
+{
+ "workflow": "missed-call-textback v3.1",
+ "about": "The 15 real-world call cases from the Clearline Labs bench (EP04). Each 'body' is the form a Twilio webhook POSTs: the status callback for calls that ring only on your Twilio number, or the <Dial action> request for calls forwarded to your cell. 'at' is the moment of the call (UTC) and 'local' the business's local time; results depend on that time, so to replay a case by hand, set Config openDays/hours so that the current time matches, or use the repo's test harness. All phone numbers are fictional (555-01xx); +266696687 is what Twilio sends for a blocked caller ID. 'expected' uses the bench 'config' below (emergency line set); 'expected_default_config' uses the shipped Config (emergencyLine empty) where the result differs. v3 and v3.1 route every case the same way. v3.1 adds the 'SMS status' column ('sent' = Twilio accepted the text, 'failed: <error>', 'skipped' = no text was due) and, when Twilio returns an error, still logs the call (Text sent = No) and emails you.",
+ "config": {
+  "timezone": "America/New_York",
+  "openDays": "Mon,Tue,Wed,Thu,Fri,Sat",
+  "openHour": 7,
+  "closeHour": 18,
+  "quietStart": 21,
+  "quietEnd": 8,
+  "dedupeMinutes": 30,
+  "emergencyLine": "+16175550190",
+  "twilioNumber": "+16175550100"
+ },
+ "twilio_failure": {
+  "what": "Any case with Text sent = Yes, but the Twilio node returns an error instead of a message (invalid number, unregistered A2P 10DLC number, empty balance, opted-out caller).",
+  "example_error": "The 'To' number +16175550142 is not a valid phone number.",
+  "v3": "the run stopped at the Twilio node: no Calls row, no alert",
+  "expected_v3_1": {
+   "Text sent": "No",
+   "Notes": "<same note> - TEXT FAILED, call them back",
+   "SMS status": "failed: <Twilio error>",
+   "owner_email_subject": "Missed call - TEXT FAILED: call <caller> back"
+  }
+ },
+ "cases": [
+  {
+   "id": "C01",
+   "name": "Plain missed call, Tuesday 10:14 am",
+   "at": "2026-11-17T15:14:00Z",
+   "local": "Tue 10:14",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000001",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550142",
+    "Direction": "inbound",
+    "From": "+16175550142",
+    "To": "+16175550100"
+   },
+   "risk": "none (baseline)",
+   "v2_result": "text + log",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C02",
+   "name": "Line busy (you're on another call)",
+   "at": "2026-11-17T15:20:00Z",
+   "local": "Tue 10:20",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000002",
+    "CallStatus": "busy",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550188",
+    "Direction": "inbound",
+    "From": "+16175550188",
+    "To": "+16175550100"
+   },
+   "risk": "'busy' not treated as missed",
+   "v2_result": "text + log",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "busy",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C03",
+   "name": "Hang-up after one ring",
+   "at": "2026-11-17T16:02:00Z",
+   "local": "Tue 11:02",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000003",
+    "CallStatus": "canceled",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550111",
+    "Direction": "inbound",
+    "From": "+16175550111",
+    "To": "+16175550100"
+   },
+   "risk": "'canceled' not treated as missed",
+   "v2_result": "text + log",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "canceled",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C04",
+   "name": "Redialer: 3rd call in 6 minutes (already texted at 10:14)",
+   "at": "2026-11-17T15:20:00Z",
+   "local": "Tue 10:20",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000004",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+1 (617) 555-0142",
+    "Direction": "inbound",
+    "From": "+1 (617) 555-0142",
+    "To": "+16175550100"
+   },
+   "sheet_before": [
+    {
+     "Time": "2026-11-17 10:14",
+     "Caller": "+16175550142",
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent",
+     "minutes_before_call": 6
+    }
+   ],
+   "risk": "a second identical text to the same person (number formatted differently)",
+   "v2_result": "no 2nd text",
+   "expected": {
+    "text": "none",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "No",
+     "Notes": "Repeat call within 30 min - no second text",
+     "SMS status": "skipped"
+    }
+   }
+  },
+  {
+   "id": "C06",
+   "name": "Saturday 2 pm",
+   "at": "2026-11-21T19:00:00Z",
+   "local": "Sat 14:00",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000006",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550123",
+    "Direction": "inbound",
+    "From": "+16175550123",
+    "To": "+16175550100"
+   },
+   "risk": "weekend treated as closed",
+   "v2_result": "text + log",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C07",
+   "name": "Sunday 11 am",
+   "at": "2026-11-22T16:00:00Z",
+   "local": "Sun 11:00",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000007",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550124",
+    "Direction": "inbound",
+    "From": "+16175550124",
+    "To": "+16175550100"
+   },
+   "risk": "open-hours text on a closed day",
+   "v2_result": "after-hours text",
+   "expected": {
+    "text": "after-hours text + on-call line",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "After hours - closed message + emergency line sent",
+     "SMS status": "sent"
+    }
+   },
+   "expected_default_config": {
+    "text": "after-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "After hours - closed message sent",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C08",
+   "name": "Weeknight 7:30 pm",
+   "at": "2026-11-18T00:30:00Z",
+   "local": "Tue 19:30",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000008",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550125",
+    "Direction": "inbound",
+    "From": "+16175550125",
+    "To": "+16175550100"
+   },
+   "risk": "open-hours text after closing",
+   "v2_result": "after-hours text",
+   "expected": {
+    "text": "after-hours text + on-call line",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "After hours - closed message + emergency line sent",
+     "SMS status": "sent"
+    }
+   },
+   "expected_default_config": {
+    "text": "after-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "After hours - closed message sent",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C15",
+   "name": "Business in Denver, server in UTC, Tuesday 9:30 am local",
+   "at": "2026-11-17T16:30:00Z",
+   "local": "Tue 09:30 (America/Denver)",
+   "config_overrides": {
+    "timezone": "America/Denver"
+   },
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA0000000000000000000000000000000f",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+17205550101",
+    "Direction": "inbound",
+    "From": "+17205550101",
+    "To": "+16175550100"
+   },
+   "risk": "hours checked in the server's timezone instead of the business's",
+   "v2_result": "text + log",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C13",
+   "name": "Early bird, Tuesday 7:30 am (shop opens at 7, quiet hours until 8)",
+   "at": "2026-11-17T12:30:00Z",
+   "local": "Tue 07:30",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA0000000000000000000000000000000d",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550131",
+    "Direction": "inbound",
+    "From": "+16175550131",
+    "To": "+16175550100"
+   },
+   "risk": "quiet window overlaps opening hours, so early callers get nothing",
+   "v2_result": "no text (quiet window beat open hours)",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C09",
+   "name": "Burst pipe, 11:40 pm",
+   "at": "2026-11-18T04:40:00Z",
+   "local": "Tue 23:40",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000009",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550126",
+    "Direction": "inbound",
+    "From": "+16175550126",
+    "To": "+16175550100"
+   },
+   "risk": "an emergency caller hears nothing all night",
+   "v2_result": "no text (quiet hours)",
+   "expected": {
+    "text": "after-hours text + on-call line",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "After hours - closed message + emergency line sent",
+     "SMS status": "sent"
+    }
+   },
+   "expected_default_config": {
+    "text": "none",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "No",
+     "Notes": "Quiet hours - no text sent; call back when you open",
+     "SMS status": "skipped"
+    }
+   }
+  },
+  {
+   "id": "C16",
+   "name": "Forwarded to the owner's cell, nobody answers (Twilio Dial action request)",
+   "at": "2026-11-17T17:00:00Z",
+   "local": "Tue 12:00",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA00000000000000000000000000000010",
+    "CallStatus": "in-progress",
+    "Called": "+16175550100",
+    "Caller": "+16175550142",
+    "Direction": "inbound",
+    "From": "+16175550142",
+    "To": "+16175550100",
+    "DialCallSid": "CA00000000000000000000000000000110",
+    "DialCallStatus": "no-answer",
+    "DialCallDuration": "0"
+   },
+   "risk": "CallStatus is 'in-progress' on a forwarded call, so the missed call is ignored",
+   "v2_result": "nothing, not logged",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C10",
+   "name": "Forwarded to the owner's cell; cell voicemail picks up",
+   "at": "2026-11-17T17:05:00Z",
+   "local": "Tue 12:05",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA0000000000000000000000000000000a",
+    "CallStatus": "in-progress",
+    "Called": "+16175550100",
+    "Caller": "+16175550127",
+    "Direction": "inbound",
+    "From": "+16175550127",
+    "To": "+16175550100",
+    "DialCallSid": "CA0000000000000000000000000000010a",
+    "DialCallStatus": "completed",
+    "DialCallDuration": "21",
+    "AnsweredBy": "machine_start"
+   },
+   "risk": "voicemail 'answered', so it counts as an answered call",
+   "v2_result": "nothing, not logged",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "voicemail",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   }
+  },
+  {
+   "id": "C11",
+   "name": "Caller ID blocked (Twilio sends +266696687)",
+   "at": "2026-11-17T17:30:00Z",
+   "local": "Tue 12:30",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA0000000000000000000000000000000b",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+266696687",
+    "Direction": "inbound",
+    "From": "+266696687",
+    "To": "+16175550100"
+   },
+   "risk": "text attempted to 'ANONYMOUS' (fails, wasted)",
+   "v2_result": "text attempted to +266696687",
+   "expected": {
+    "text": "none",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "No",
+     "Notes": "Blocked caller ID - cannot text; call back if they left a voicemail",
+     "SMS status": "skipped"
+    }
+   }
+  },
+  {
+   "id": "C12",
+   "name": "Landline caller (a customer's office desk phone)",
+   "at": "2026-11-17T18:10:00Z",
+   "local": "Tue 13:10",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA0000000000000000000000000000000c",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550199",
+    "Direction": "inbound",
+    "From": "+16175550199",
+    "To": "+16175550100"
+   },
+   "lookup_line_type": "landline",
+   "risk": "a text to a landline never arrives",
+   "v2_result": "text (never arrives)",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   },
+   "known_limit": "Not fixed: needs Twilio Lookup Line Type (~$0.008/call, paid add-on). Twilio usually accepts the text and it fails later (error 30006), so the row says 'sent'. If Twilio rejects it at once (e.g. error 21614), v3.1 logs 'failed: ...' and emails you to call back."
+  },
+  {
+   "id": "C14",
+   "name": "Robocall / spoofed spam number, Wednesday 1 pm",
+   "at": "2026-11-18T18:00:00Z",
+   "local": "Wed 13:00",
+   "body": {
+    "AccountSid": "AC00000000000000000000000000000000",
+    "ApiVersion": "2010-04-01",
+    "CallSid": "CA0000000000000000000000000000000e",
+    "CallStatus": "no-answer",
+    "CallDuration": "0",
+    "CallbackSource": "call-progress-events",
+    "Called": "+16175550100",
+    "Caller": "+16175550166",
+    "Direction": "inbound",
+    "From": "+16175550166",
+    "To": "+16175550100"
+   },
+   "lookup_line_type": "mobile",
+   "risk": "a text to a spam number",
+   "v2_result": "text + log",
+   "expected": {
+    "text": "open-hours text",
+    "row": {
+     "Status": "no-answer",
+     "Text sent": "Yes",
+     "Notes": "Open hours",
+     "SMS status": "sent"
+    }
+   },
+   "known_limit": "Accepted: one text per spam call (repeat calls are deduped)."
+  }
+ ]
+}
