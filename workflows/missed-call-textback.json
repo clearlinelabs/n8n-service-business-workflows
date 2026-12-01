@@ -2,7 +2,7 @@
  "name": "Missed Call Text-Back",
  "nodes": [
   {
-   "id": "8d105e56-9fd3-4adc-a400-c356c92318c3",
+   "id": "70c0f4f7-dcf6-4a1a-b5f1-cffef41d6f3e",
    "name": "Setup notes",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
@@ -11,13 +11,13 @@
     -260
    ],
    "parameters": {
-    "content": "## Missed Call Text-Back (v3)\n\n**Setup (10 min)**\n1. Make a copy of the starter Google Sheet (link in your PDF).\n2. Open **Config** and paste your Sheet ID + business details.\n3. Connect credentials: Twilio, Google Sheets.\n4. Click *Test workflow*, then **Activate**.\n\nBuilt by Clearline Sheets\n\n**Connect Twilio (pick one)**\n- Calls ring only on your Twilio number: Phone Numbers > your number > Voice > **Call status changes** = the **Twilio call status** webhook URL (POST).\n- Calls forward to your cell with `<Dial>`: put the webhook URL in the Dial **action** (POST), e.g. `<Response><Dial timeout=\"18\" action=\"WEBHOOK_URL\"><Number>+1YOURCELL</Number></Dial></Response>`. Keep `timeout` shorter than your cell's voicemail delay; if voicemail still answers, add `machineDetection=\"Enable\"` and it counts as missed. The webhook answers with an empty TwiML `<Response/>`, so Twilio ends the call cleanly.\n\nSet your timezone, open days/hours and quiet hours in **Config** (open hours always win over quiet hours). Repeat calls within `dedupeMinutes` get no second text. Blocked/anonymous numbers can't receive texts: they are logged with a call-back note.\n\nEmergency trade? Put your on-call number in `emergencyLine`: after-hours texts then include it (also at night).\n\nOptional add-on (not included, ~$0.008/call): Twilio Lookup Line Type to skip landline callers, whose texts never arrive.\n\nv3 (2026-11-24): tested against 15 real-world call cases; fixed forwarded-call status, voicemail answer, blocked caller ID, open vs quiet hours; optional emergency line.",
+    "content": "## Missed Call Text-Back (v3.1)\n\n**Setup (10 min)**\n1. Make a copy of the starter Google Sheet (link in your PDF).\n2. Open **Config** and paste your Sheet ID + business details.\n3. Connect credentials: Twilio, Google Sheets, Gmail (only used to email you when a text fails).\n4. Click *Test workflow*, then **Activate**.\n\nBuilt by Clearline Sheets\n\n**Connect Twilio (pick one)**\n- Calls ring only on your Twilio number: Phone Numbers > your number > Voice > **Call status changes** = the **Twilio call status** webhook URL (POST).\n- Calls forward to your cell with `<Dial>`: put the webhook URL in the Dial **action** (POST), e.g. `<Response><Dial timeout=\"18\" action=\"WEBHOOK_URL\"><Number>+1YOURCELL</Number></Dial></Response>`. Keep `timeout` shorter than your cell's voicemail delay; if voicemail still answers, add `machineDetection=\"Enable\"` and it counts as missed. The webhook answers with an empty TwiML `<Response/>`, so Twilio ends the call cleanly.\n\nSet your timezone, open days/hours and quiet hours in **Config** (open hours always win over quiet hours). Repeat calls within `dedupeMinutes` get no second text. Blocked/anonymous numbers can't receive texts: they are logged with a call-back note.\n\nEmergency trade? Put your on-call number in `emergencyLine`: after-hours texts then include it (also at night).\n\nOptional add-on (not included, ~$0.008/call): Twilio Lookup Line Type to skip landline callers, whose texts never arrive.\n\n**If a text fails** (Twilio error: invalid or unregistered number, opted-out caller, empty balance, A2P 10DLC not approved), the call is still logged: **SMS status** = `failed: <Twilio error>`, Text sent = No, and you get a *TEXT FAILED* email at `ownerEmail` so you can call them back. Sent texts show `sent` (accepted by Twilio); calls with no text show `skipped`. Older Calls sheets without the **SMS status** column get it added automatically on the first new row.\n\nv3.1 (2026-12-01): a Twilio error no longer loses the call (log + owner alert).\nv3 (2026-11-24): tested against 15 real-world call cases; fixed forwarded-call status, voicemail answer, blocked caller ID, open vs quiet hours; optional emergency line.",
     "height": 420,
     "width": 380
    }
   },
   {
-   "id": "e5e47ebe-a10f-48e8-9be4-57bf38da8675",
+   "id": "9c5ec511-1b7b-4136-955d-a719042dc66d",
    "name": "Twilio call status",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -41,10 +41,10 @@
      }
     }
    },
-   "webhookId": "60fdef46-e9e0-45a4-bb6e-d9cf4bdccb4c"
+   "webhookId": "e658a5bd-471e-4fe7-a53b-0fecfd611e1e"
   },
   {
-   "id": "2257d81a-e402-451a-92e6-099becad99b8",
+   "id": "26715240-de39-4170-b614-3bd419df46d4",
    "name": "Config",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -53,11 +53,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "// EDIT THESE VALUES ONCE, then activate the workflow\nreturn [{ json: {\n  \"sheetId\": \"PASTE_SHEET_ID\",\n  \"business\": \"Your Business\",\n  \"twilioNumber\": \"YOUR_TWILIO_NUMBER\",\n  \"timezone\": \"America/New_York\",\n  \"openDays\": \"Mon,Tue,Wed,Thu,Fri,Sat\",\n  \"openHour\": 7,\n  \"closeHour\": 18,\n  \"quietStart\": 21,\n  \"quietEnd\": 8,\n  \"dedupeMinutes\": 30,\n  \"emergencyLine\": \"\",\n  \"text\": \"Hi, this is {business}. Sorry we missed your call! How can we help? Reply here and we'll get right back to you.\",\n  \"afterHoursText\": \"Hi, this is {business}. Thanks for calling! We're closed right now, but we'll call you back first thing when we open. Reply here with what you need and we'll be ready.\",\n  \"emergencyText\": \"Emergency? Call our on-call line now: {emergencyLine}\"\n} }];"
+    "jsCode": "// EDIT THESE VALUES ONCE, then activate the workflow\nreturn [{ json: {\n  \"sheetId\": \"PASTE_SHEET_ID\",\n  \"business\": \"Your Business\",\n  \"twilioNumber\": \"YOUR_TWILIO_NUMBER\",\n  \"ownerEmail\": \"you@yourbusiness.com\",\n  \"timezone\": \"America/New_York\",\n  \"openDays\": \"Mon,Tue,Wed,Thu,Fri,Sat\",\n  \"openHour\": 7,\n  \"closeHour\": 18,\n  \"quietStart\": 21,\n  \"quietEnd\": 8,\n  \"dedupeMinutes\": 30,\n  \"emergencyLine\": \"\",\n  \"text\": \"Hi, this is {business}. Sorry we missed your call! How can we help? Reply here and we'll get right back to you.\",\n  \"afterHoursText\": \"Hi, this is {business}. Thanks for calling! We're closed right now, but we'll call you back first thing when we open. Reply here with what you need and we'll be ready.\",\n  \"emergencyText\": \"Emergency? Call our on-call line now: {emergencyLine}\"\n} }];"
    }
   },
   {
-   "id": "6b4cc161-5b15-40ec-904f-448ceda44770",
+   "id": "2d6fc16a-a351-4f41-ae70-2da2a3dbd7d6",
    "name": "Was it missed?",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -70,7 +70,7 @@
    }
   },
   {
-   "id": "36ede3e3-dd28-4f09-b75e-5c64aaeb7bdd",
+   "id": "e43cecba-9dfe-402b-b87d-212e4c4125de",
    "name": "Recent calls",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -102,7 +102,7 @@
    }
   },
   {
-   "id": "a05d06eb-c2a1-4b11-8b45-ff9c85aa3d82",
+   "id": "036f6cc6-4337-4056-adfd-6f21ecfed4f3",
    "name": "Decide",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -111,11 +111,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "const C = $('Config').first().json;\nconst today = new Date(); today.setHours(0,0,0,0);\nconst iso = d => d.toISOString().slice(0,10);\nconst parse = v => { if (!v && v !== 0) return null; if (typeof v === 'number') { const d = new Date(Date.UTC(1899,11,30) + v*864e5); return isNaN(d) ? null : d; } const d = new Date(v); return isNaN(d) ? null : d; };\nconst num = v => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); return isNaN(n) ? 0 : n; };\nconst days = (a, b) => Math.floor((b - a) / 864e5);\nconst fill = (t, o) => t.replace(/\\{(\\w+)\\}/g, (_, k) => (o[k] ?? ''));\n\nconst m = $('Was it missed?').first().json;\nconst now = new Date();\nconst digits = s => String(s || '').replace(/\\D/g, '').slice(-10);\n// 1) Repeat call: same caller texted within dedupeMinutes -> no second text\nconst windowMs = Number(C.dedupeMinutes || 30) * 6e4;\nconst dup = $input.all().map(i => i.json).some(r => { const t = parse(r['Time']);\n  return digits(r['Caller']) === digits(m.caller) && String(r['Text sent']) === 'Yes' && t && (Date.now() - t) < windowMs; });\n// 2) Business time in the business's own timezone\nconst parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: C.timezone || 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })\n  .formatToParts(now).map(p => [p.type, p.value]));\nconst hour = Number(parts.hour), day = parts.weekday;\nconst open = String(C.openDays || '').split(',').map(x => x.trim()).includes(day) && hour >= Number(C.openHour) && hour < Number(C.closeHour);\nconst qs = Number(C.quietStart), qe = Number(C.quietEnd);\nconst em = String(C.emergencyLine || '').trim();\n// Quiet hours never apply during open hours, and are skipped when an emergency line is set\nconst quiet = !open && !em && (qs > qe ? (hour >= qs || hour < qe) : (hour >= qs && hour < qe));\nlet send = true, text = fill(C.text, { business: C.business }), note = 'Open hours';\nif (m.blocked) { send = false; note = 'Blocked caller ID - cannot text; call back if they left a voicemail'; }\nelse if (dup) { send = false; note = 'Repeat call within ' + (C.dedupeMinutes || 30) + ' min - no second text'; }\nelse if (open) { /* open hours always win */ }\nelse if (quiet) { send = false; note = 'Quiet hours - no text sent; call back when you open'; }\nelse if (em) { text = fill(C.afterHoursText, { business: C.business }) + ' ' + fill(C.emergencyText || 'Emergency? Call our on-call line now: {emergencyLine}', { business: C.business, emergencyLine: em }); note = 'After hours - closed message + emergency line sent'; }\nelse { text = fill(C.afterHoursText, { business: C.business }); note = 'After hours - closed message sent'; }\nreturn [{ json: { ...m, send, text, note } }];"
+    "jsCode": "const C = $('Config').first().json;\nconst today = new Date(); today.setHours(0,0,0,0);\nconst iso = d => d.toISOString().slice(0,10);\nconst parse = v => { if (!v && v !== 0) return null; if (typeof v === 'number') { const d = new Date(Date.UTC(1899,11,30) + v*864e5); return isNaN(d) ? null : d; } const d = new Date(v); return isNaN(d) ? null : d; };\nconst num = v => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); return isNaN(n) ? 0 : n; };\nconst days = (a, b) => Math.floor((b - a) / 864e5);\nconst fill = (t, o) => t.replace(/\\{(\\w+)\\}/g, (_, k) => (o[k] ?? ''));\n\nconst m = $('Was it missed?').first().json;\nconst now = new Date();\nconst digits = s => String(s || '').replace(/\\D/g, '').slice(-10);\n// 1) Repeat call: same caller texted within dedupeMinutes -> no second text\nconst windowMs = Number(C.dedupeMinutes || 30) * 6e4;\nconst dup = $input.all().map(i => i.json).some(r => { const t = parse(r['Time']);\n  return digits(r['Caller']) === digits(m.caller) && String(r['Text sent']) === 'Yes' && t && (Date.now() - t) < windowMs; });\n// 2) Business time in the business's own timezone\nconst parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: C.timezone || 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' })\n  .formatToParts(now).map(p => [p.type, p.value]));\nconst hour = Number(parts.hour), day = parts.weekday;\nconst open = String(C.openDays || '').split(',').map(x => x.trim()).includes(day) && hour >= Number(C.openHour) && hour < Number(C.closeHour);\nconst qs = Number(C.quietStart), qe = Number(C.quietEnd);\nconst em = String(C.emergencyLine || '').trim();\n// Quiet hours never apply during open hours, and are skipped when an emergency line is set\nconst quiet = !open && !em && (qs > qe ? (hour >= qs || hour < qe) : (hour >= qs && hour < qe));\nlet send = true, text = fill(C.text, { business: C.business }), note = 'Open hours';\nif (m.blocked) { send = false; note = 'Blocked caller ID - cannot text; call back if they left a voicemail'; }\nelse if (dup) { send = false; note = 'Repeat call within ' + (C.dedupeMinutes || 30) + ' min - no second text'; }\nelse if (open) { /* open hours always win */ }\nelse if (quiet) { send = false; note = 'Quiet hours - no text sent; call back when you open'; }\nelse if (em) { text = fill(C.afterHoursText, { business: C.business }) + ' ' + fill(C.emergencyText || 'Emergency? Call our on-call line now: {emergencyLine}', { business: C.business, emergencyLine: em }); note = 'After hours - closed message + emergency line sent'; }\nelse { text = fill(C.afterHoursText, { business: C.business }); note = 'After hours - closed message sent'; }\n// v3.1: the Twilio node reads smsTo - n8n 2.x expressions refuse the property name \"caller\" (\"Cannot access caller due to security concerns\")\nreturn [{ json: { ...m, smsTo: m.caller, send, text, note } }];"
    }
   },
   {
-   "id": "96a0108c-006a-4f4a-a824-b2ba27b210b0",
+   "id": "33e7ab1a-fc74-470f-abdf-58bb0e34ba54",
    "name": "Send text?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -133,7 +133,7 @@
      },
      "conditions": [
       {
-       "id": "0b43f030-067a-4b23-b525-23e481e198d2",
+       "id": "c56b552a-435d-4736-af21-a1775a10e124",
        "leftValue": "={{ $json.send }}",
        "rightValue": true,
        "operator": {
@@ -149,7 +149,7 @@
    }
   },
   {
-   "id": "031571e6-bbd8-497a-8380-ebdc5be69d70",
+   "id": "0c1bf1a0-50e0-4c98-9f88-f6ac8c3f02a2",
    "name": "Text the caller",
    "type": "n8n-nodes-base.twilio",
    "typeVersion": 1,
@@ -158,11 +158,12 @@
     0
    ],
    "parameters": {
-    "to": "={{ $json.caller }}",
+    "to": "={{ $json.smsTo }}",
     "from": "={{ $('Config').first().json.twilioNumber }}",
     "message": "={{ $json.text }}",
     "operation": "send"
    },
+   "onError": "continueRegularOutput",
    "credentials": {
     "twilioApi": {
      "id": "",
@@ -171,7 +172,7 @@
    }
   },
   {
-   "id": "00f86c0e-883d-40f6-8f59-d7348817a4ee",
+   "id": "2ea131f7-76f9-40ae-b6db-0332aa9dd6f4",
    "name": "Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -180,11 +181,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "const d = $('Decide').first().json;\nreturn [{ json: { 'Time': new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,16).replace('T',' '), 'Caller': d.caller, 'Status': d.status, 'Text sent': d.send ? 'Yes' : 'No', 'Notes': d.note } }];"
+    "jsCode": "const d = $('Decide').first().json;\nconst r = d.send ? (($input.first() || {}).json || {}) : {};\nconst errText = e => typeof e === 'string' ? e : (e && (e.message || e.description)) ? String(e.message || e.description) : '';\nlet sent = false, sms = 'skipped', note = d.note;\nif (d.send) {\n  if (r.sid && !r.error) { sent = true; sms = 'sent'; }\n  else {\n    const why = (errText(r.error) || 'Twilio returned no message id').replace(/\\s+/g, ' ').trim().slice(0, 300);\n    sms = 'failed: ' + why; note = d.note + ' - TEXT FAILED, call them back';\n  }\n}\nreturn [{ json: { 'Time': new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0,16).replace('T',' '), 'Caller': d.caller, 'Status': d.status, 'Text sent': sent ? 'Yes' : 'No', 'Notes': note, 'SMS status': sms } }];"
    }
   },
   {
-   "id": "4a82123b-139d-4a48-8497-ed948831db2d",
+   "id": "7a754342-6bb8-414e-8710-a9496b262a4e",
    "name": "Log call",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -219,6 +220,46 @@
     "googleSheetsOAuth2Api": {
      "id": "",
      "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "d4b64ff6-3aae-42d8-b45a-e23a6ae01699",
+   "name": "Text failed?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const row = $('Row').first().json, d = $('Decide').first().json, C = $('Config').first().json;\nif (!String(row['SMS status']).startsWith('failed') || !String(C.ownerEmail || '').includes('@')) return [];\nconst why = String(row['SMS status']).replace(/^failed: /, '');\nreturn [{ json: { subject: `Missed call - TEXT FAILED: call ${row['Caller']} back`,\n  body: `A missed call was logged, but the text to the caller FAILED, so they have not heard from you.\\n\\n` +\n    `Caller: ${row['Caller']}\\nTime: ${row['Time']}\\nCall status: ${row['Status']}\\nTwilio error: ${why}\\n\\n` +\n    `Text we tried to send:\\n${d.text}\\n\\nCall them back. The row is in your Calls sheet (SMS status = failed).\\n` +\n    `If every text fails, check in Twilio: account balance, that ${C.twilioNumber} can send SMS, and A2P 10DLC registration for US numbers.` } }];"
+   }
+  },
+  {
+   "id": "062b99b8-4794-48ac-a3f8-935ab73dd292",
+   "name": "Alert owner",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "sendTo": "={{ $('Config').first().json.ownerEmail }}",
+    "subject": "={{ $json.subject }}",
+    "message": "={{ $json.body }}",
+    "options": {
+     "appendAttribution": false
+    },
+    "resource": "message",
+    "emailType": "text",
+    "operation": "send"
+   },
+   "credentials": {
+    "gmailOAuth2": {
+     "id": "",
+     "name": "Gmail account"
     }
    }
   }
@@ -313,6 +354,28 @@
     [
      {
       "node": "Log call",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log call": {
+   "main": [
+    [
+     {
+      "node": "Text failed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Text failed?": {
+   "main": [
+    [
+     {
+      "node": "Alert owner",
       "type": "main",
       "index": 0
      }
