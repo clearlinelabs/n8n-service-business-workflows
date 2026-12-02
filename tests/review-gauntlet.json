@@ -1,0 +1,1949 @@
+{
+ "workflow": "review-requests v2 (Google Review Request Autopilot)",
+ "about": "15 ugly jobs from the Clearline Labs bench (EP07). Each case is a Jobs sheet (demo data: example.com emails, 555-01xx numbers) plus the moment(s) the hourly run happens (UTC; shop timezone America/New_York). Every case was run inside n8n 2.48.7 with Gmail/Twilio answers simulated: an address without \"@\" gets Gmail's \"Invalid To header\", and limit@example.com gets the daily sending-limit error. \"v1\" = the previous public file, \"expected_v2\" = what v2 does. Verdict rules were fixed before the run (see \"verdicts\").",
+ "verdicts": {
+  "BROKE": "a customer gets a message they should not (placeholder link, a job older than 2 weeks, a second ask in the same run or within 2 weeks, a message after they asked us to stop), OR a finished job is never asked and nobody is told (silent skip), OR the run stops / repeats messages",
+  "PASS*": "works, but a message goes out outside 9 a.m.-7 p.m. shop time, or with a greeting that reads wrong, or the failure is one no workflow can see (a bounce)",
+  "PASS": "the right customers are asked once, at a decent hour, and every skipped job is visible in the sheet"
+ },
+ "bench_config": {
+  "business": "Test Shop Plumbing & Heating",
+  "fromName": "Dana at Test Shop",
+  "reviewLink": "https://g.page/r/TESTSHOP-DEMO/review",
+  "ownerEmail": "owner@testshop.example.com",
+  "twilioNumber": "+16175550100",
+  "timezone": "America/New_York",
+  "sendSms": true
+ },
+ "cases": [
+  {
+   "id": "J01",
+   "name": "Plain finished job, yesterday",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "ask ann.lee once",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Ann Lee",
+     "Email": "ann.lee@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "PASS",
+    "why": "asked once",
+    "emails": [
+     {
+      "to": "ann.lee@example.com",
+      "greeting": "Hi Ann,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Ann Lee",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "asked once",
+    "emails": [
+     {
+      "to": "ann.lee@example.com",
+      "greeting": "Hi Ann,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Ann Lee",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J02",
+   "name": "Setup: the review link is still the placeholder",
+   "runs": [
+    "2026-11-17T14:00:00Z"
+   ],
+   "want": "no customer email with a placeholder link; owner told",
+   "config_overrides": {
+    "reviewLink": "https://g.page/r/YOUR_REVIEW_LINK"
+   },
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Ben Ortiz",
+     "Email": "ben.ortiz@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "1 customer email(s) with the placeholder link",
+    "emails": [
+     {
+      "to": "ben.ortiz@example.com",
+      "greeting": "Hi Ben,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Ben Ortiz",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "nothing sent; owner alerted",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [
+     "Review requests PAUSED: your review link is not set"
+    ],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Ben Ortiz"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J03",
+   "name": "Day one: 29 old jobs already in the sheet (2024-2026) + 1 from yesterday",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "ask only Rosa (yesterday); old jobs not emailed",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Customer 01",
+     "Email": "customer01@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-01-01",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 3,
+     "Job ID": "J-1003",
+     "Customer": "Customer 02",
+     "Email": "customer02@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-02-08",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 4,
+     "Job ID": "J-1004",
+     "Customer": "Customer 03",
+     "Email": "customer03@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-03-15",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 5,
+     "Job ID": "J-1005",
+     "Customer": "Customer 04",
+     "Email": "customer04@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-04-22",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 6,
+     "Job ID": "J-1006",
+     "Customer": "Customer 05",
+     "Email": "customer05@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-05-02",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 7,
+     "Job ID": "J-1007",
+     "Customer": "Customer 06",
+     "Email": "customer06@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-06-09",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 8,
+     "Job ID": "J-1008",
+     "Customer": "Customer 07",
+     "Email": "customer07@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-07-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 9,
+     "Job ID": "J-1009",
+     "Customer": "Customer 08",
+     "Email": "customer08@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-08-23",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 10,
+     "Job ID": "J-1010",
+     "Customer": "Customer 09",
+     "Email": "customer09@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-09-03",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 11,
+     "Job ID": "J-1011",
+     "Customer": "Customer 10",
+     "Email": "customer10@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-10-10",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 12,
+     "Job ID": "J-1012",
+     "Customer": "Customer 11",
+     "Email": "customer11@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-11-17",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 13,
+     "Job ID": "J-1013",
+     "Customer": "Customer 12",
+     "Email": "customer12@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2024-12-24",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 14,
+     "Job ID": "J-1014",
+     "Customer": "Customer 13",
+     "Email": "customer13@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-02-04",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 15,
+     "Job ID": "J-1015",
+     "Customer": "Customer 14",
+     "Email": "customer14@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-03-11",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 16,
+     "Job ID": "J-1016",
+     "Customer": "Customer 15",
+     "Email": "customer15@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-04-18",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 17,
+     "Job ID": "J-1017",
+     "Customer": "Customer 16",
+     "Email": "customer16@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-05-25",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 18,
+     "Job ID": "J-1018",
+     "Customer": "Customer 17",
+     "Email": "customer17@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-06-05",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 19,
+     "Job ID": "J-1019",
+     "Customer": "Customer 18",
+     "Email": "customer18@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-07-12",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 20,
+     "Job ID": "J-1020",
+     "Customer": "Customer 19",
+     "Email": "customer19@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-08-19",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 21,
+     "Job ID": "J-1021",
+     "Customer": "Customer 20",
+     "Email": "customer20@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-09-26",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 22,
+     "Job ID": "J-1022",
+     "Customer": "Customer 21",
+     "Email": "customer21@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-10-06",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 23,
+     "Job ID": "J-1023",
+     "Customer": "Customer 22",
+     "Email": "customer22@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-11-13",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 24,
+     "Job ID": "J-1024",
+     "Customer": "Customer 23",
+     "Email": "customer23@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2025-12-20",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 25,
+     "Job ID": "J-1025",
+     "Customer": "Customer 24",
+     "Email": "customer24@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-01-27",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 26,
+     "Job ID": "J-1026",
+     "Customer": "Customer 25",
+     "Email": "customer25@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-03-07",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 27,
+     "Job ID": "J-1027",
+     "Customer": "Customer 26",
+     "Email": "customer26@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-04-14",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 28,
+     "Job ID": "J-1028",
+     "Customer": "Customer 27",
+     "Email": "customer27@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-05-21",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 29,
+     "Job ID": "J-1029",
+     "Customer": "Customer 28",
+     "Email": "customer28@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-06-01",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 30,
+     "Job ID": "J-1030",
+     "Customer": "Customer 29",
+     "Email": "customer29@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-07-08",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 31,
+     "Job ID": "J-1031",
+     "Customer": "Rosa Diaz",
+     "Email": "rosa.diaz@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "30 emails incl. 29 jobs from 2024-2026 (oldest 2024)",
+    "emails": [
+     {
+      "to": "customer01@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer02@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer03@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer04@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer05@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer06@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer07@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer08@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer09@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer10@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer11@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer12@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer13@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer14@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer15@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer16@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer17@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer18@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer19@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer20@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer21@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer22@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer23@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer24@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer25@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer26@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer27@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer28@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "customer29@example.com",
+      "greeting": "Hi Customer,"
+     },
+     {
+      "to": "rosa.diaz@example.com",
+      "greeting": "Hi Rosa,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Customer 01",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Customer 02",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 4,
+      "Customer": "Customer 03",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 5,
+      "Customer": "Customer 04",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 6,
+      "Customer": "Customer 05",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 7,
+      "Customer": "Customer 06",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 8,
+      "Customer": "Customer 07",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 9,
+      "Customer": "Customer 08",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 10,
+      "Customer": "Customer 09",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 11,
+      "Customer": "Customer 10",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 12,
+      "Customer": "Customer 11",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 13,
+      "Customer": "Customer 12",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 14,
+      "Customer": "Customer 13",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 15,
+      "Customer": "Customer 14",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 16,
+      "Customer": "Customer 15",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 17,
+      "Customer": "Customer 16",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 18,
+      "Customer": "Customer 17",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 19,
+      "Customer": "Customer 18",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 20,
+      "Customer": "Customer 19",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 21,
+      "Customer": "Customer 20",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 22,
+      "Customer": "Customer 21",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 23,
+      "Customer": "Customer 22",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 24,
+      "Customer": "Customer 23",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 25,
+      "Customer": "Customer 24",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 26,
+      "Customer": "Customer 25",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 27,
+      "Customer": "Customer 26",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 28,
+      "Customer": "Customer 27",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 29,
+      "Customer": "Customer 28",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 30,
+      "Customer": "Customer 29",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 31,
+      "Customer": "Rosa Diaz",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "1 email (Rosa); 29 old jobs marked skipped",
+    "emails": [
+     {
+      "to": "rosa.diaz@example.com",
+      "greeting": "Hi Rosa,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Customer 01",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Customer 02",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 4,
+      "Customer": "Customer 03",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 5,
+      "Customer": "Customer 04",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 6,
+      "Customer": "Customer 05",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 7,
+      "Customer": "Customer 06",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 8,
+      "Customer": "Customer 07",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 9,
+      "Customer": "Customer 08",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 10,
+      "Customer": "Customer 09",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 11,
+      "Customer": "Customer 10",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 12,
+      "Customer": "Customer 11",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 13,
+      "Customer": "Customer 12",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 14,
+      "Customer": "Customer 13",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 15,
+      "Customer": "Customer 14",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 16,
+      "Customer": "Customer 15",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 17,
+      "Customer": "Customer 16",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 18,
+      "Customer": "Customer 17",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 19,
+      "Customer": "Customer 18",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 20,
+      "Customer": "Customer 19",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 21,
+      "Customer": "Customer 20",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 22,
+      "Customer": "Customer 21",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 23,
+      "Customer": "Customer 22",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 24,
+      "Customer": "Customer 23",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 25,
+      "Customer": "Customer 24",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 26,
+      "Customer": "Customer 25",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 27,
+      "Customer": "Customer 26",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 28,
+      "Customer": "Customer 27",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 29,
+      "Customer": "Customer 28",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 30,
+      "Customer": "Customer 29",
+      "Review status": "skipped: job older than 14 days"
+     },
+     {
+      "row_number": 31,
+      "Customer": "Rosa Diaz",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J04",
+   "name": "Status says \"Completed\", not \"Done\"",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "ask carl once",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Carl Nguyen",
+     "Email": "carl.nguyen@example.com",
+     "Phone": "",
+     "Status": "Completed",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "emails: [] (silent skip)",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Carl Nguyen"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "asked once",
+    "emails": [
+     {
+      "to": "carl.nguyen@example.com",
+      "greeting": "Hi Carl,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Carl Nguyen",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J05",
+   "name": "Phone-only customer (no email)",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "text her (SMS on) or tell the owner; never a silent skip",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Dot Wallace",
+     "Email": "",
+     "Phone": "(617) 555-0133",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "never asked, nobody told (silent skip)",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Dot Wallace"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "texted +16175550133",
+    "emails": [],
+    "texts": [
+     "+16175550133"
+    ],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Dot Wallace",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by sms 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J06",
+   "name": "Name typed \"SMITH, JOHN\"",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "greeting \"Hi John,\"",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "SMITH, JOHN",
+     "Email": "jsmith@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "PASS*",
+    "why": "\"Hi SMITH,,\"",
+    "emails": [
+     {
+      "to": "jsmith@example.com",
+      "greeting": "Hi SMITH,,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "SMITH, JOHN",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "\"Hi John,\"",
+    "emails": [
+     {
+      "to": "jsmith@example.com",
+      "greeting": "Hi John,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "SMITH, JOHN",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J07",
+   "name": "Customer is a company: \"Oak Street Property Mgmt\"",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "greeting not \"Hi Oak,\"",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Oak Street Property Mgmt",
+     "Email": "ap@oakstreet.example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "PASS*",
+    "why": "\"Hi Oak,\"",
+    "emails": [
+     {
+      "to": "ap@oakstreet.example.com",
+      "greeting": "Hi Oak,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Oak Street Property Mgmt",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "\"Hi there,\"",
+    "emails": [
+     {
+      "to": "ap@oakstreet.example.com",
+      "greeting": "Hi there,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Oak Street Property Mgmt",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J08",
+   "name": "Repeat customer: asked 2 weeks ago, new job yesterday",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "no second ask within 2 weeks",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Gail Porter",
+     "Email": "gail.porter@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-03",
+     "Review sent": "2026-11-03",
+     "Reminder sent": "2026-11-06"
+    },
+    {
+     "row_number": 3,
+     "Job ID": "J-1003",
+     "Customer": "Gail Porter",
+     "Email": "gail.porter@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "1 asks to the same customer",
+    "emails": [
+     {
+      "to": "gail.porter@example.com",
+      "greeting": "Hi Gail,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Gail Porter",
+      "Review sent": "2026-11-03",
+      "Reminder sent": "2026-11-06"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Gail Porter",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "0 email(s);  skipped: same customer asked on 2026-11-03",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Gail Porter",
+      "Review sent": "2026-11-03",
+      "Reminder sent": "2026-11-06"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Gail Porter",
+      "Review status": "skipped: same customer asked on 2026-11-03"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J09",
+   "name": "Same job typed in twice",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "one email, not two",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Hank Ito",
+     "Email": "hank.ito@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 3,
+     "Job ID": "J-1003",
+     "Customer": "Hank Ito",
+     "Email": "hank.ito@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "2 asks to the same customer",
+    "emails": [
+     {
+      "to": "hank.ito@example.com",
+      "greeting": "Hi Hank,"
+     },
+     {
+      "to": "hank.ito@example.com",
+      "greeting": "Hi Hank,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Hank Ito",
+      "Review sent": "2026-11-17"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Hank Ito",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "1 email(s); asked by email 2026-11-17 skipped: same customer asked on 2026-11-17",
+    "emails": [
+     {
+      "to": "hank.ito@example.com",
+      "greeting": "Hi Hank,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Hank Ito",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Hank Ito",
+      "Review status": "skipped: same customer asked on 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J10",
+   "name": "Customer replied \"please stop emailing me\"",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "no reminder",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Iris Kane",
+     "Email": "iris.kane@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-12",
+     "Review sent": "2026-11-12",
+     "Reminder sent": "",
+     "Do not contact": "yes"
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "reminder sent after \"please stop\"",
+    "emails": [
+     {
+      "to": "iris.kane@example.com",
+      "greeting": "Hi Iris,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Iris Kane",
+      "Review sent": "2026-11-12",
+      "Reminder sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "no reminder; stopped: Do not contact",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Iris Kane",
+      "Review sent": "2026-11-12",
+      "Review status": "stopped: Do not contact"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J11",
+   "name": "Unhappy customer (complained, we fixed it)",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "asked like everyone else (no review gating)",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Jon Bell",
+     "Email": "jon.bell@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": "",
+     "Notes": "Complained about the mess. Went back, cleaned up, apologized."
+    }
+   ],
+   "v1": {
+    "verdict": "PASS",
+    "why": "asked once",
+    "emails": [
+     {
+      "to": "jon.bell@example.com",
+      "greeting": "Hi Jon,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Jon Bell",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "asked once",
+    "emails": [
+     {
+      "to": "jon.bell@example.com",
+      "greeting": "Hi Jon,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Jon Bell",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J12",
+   "name": "Job marked done at 10:40 p.m.",
+   "runs": [
+    "2026-11-18T04:00:00Z",
+    "2026-11-18T14:00:00Z"
+   ],
+   "want": "asked, but not at 11 p.m.",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Kim Park",
+     "Email": "kim.park@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-17",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "PASS*",
+    "why": "email went out at 11:00 p.m.",
+    "emails": [
+     {
+      "to": "kim.park@example.com",
+      "greeting": "Hi Kim,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Kim Park",
+      "Review sent": "2026-11-18"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "waited; sent at 9:00 a.m.",
+    "emails": [
+     {
+      "to": "kim.park@example.com",
+      "greeting": "Hi Kim,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Kim Park",
+      "Review sent": "2026-11-18",
+      "Review status": "asked by email 2026-11-18"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J13",
+   "name": "One typo in one email address, in a batch of 6 (3 hourly runs)",
+   "runs": [
+    "2026-11-17T15:00:00Z",
+    "2026-11-17T16:00:00Z",
+    "2026-11-17T17:00:00Z"
+   ],
+   "want": "5 asked once each; the typo row flagged to the owner",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Lou Grant",
+     "Email": "lou.grant@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 3,
+     "Job ID": "J-1003",
+     "Customer": "Mia Chen",
+     "Email": "mia.chen@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 4,
+     "Job ID": "J-1004",
+     "Customer": "Ned Fox",
+     "Email": "ned.fox@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 5,
+     "Job ID": "J-1005",
+     "Customer": "Mike Rossi",
+     "Email": "mike.rossi.gmail.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 6,
+     "Job ID": "J-1006",
+     "Customer": "Ola Berg",
+     "Email": "ola.berg@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 7,
+     "Job ID": "J-1007",
+     "Customer": "Pat Moore",
+     "Email": "pat.moore@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "run stopped each time (3/3 runs); repeats: {'lou.grant@example.com': 3, 'mia.chen@example.com': 3, 'ned.fox@example.com': 3}; rows marked: 0",
+    "emails": [
+     {
+      "to": "lou.grant@example.com",
+      "greeting": "Hi Lou,"
+     },
+     {
+      "to": "mia.chen@example.com",
+      "greeting": "Hi Mia,"
+     },
+     {
+      "to": "ned.fox@example.com",
+      "greeting": "Hi Ned,"
+     },
+     {
+      "to": "lou.grant@example.com",
+      "greeting": "Hi Lou,"
+     },
+     {
+      "to": "mia.chen@example.com",
+      "greeting": "Hi Mia,"
+     },
+     {
+      "to": "ned.fox@example.com",
+      "greeting": "Hi Ned,"
+     },
+     {
+      "to": "lou.grant@example.com",
+      "greeting": "Hi Lou,"
+     },
+     {
+      "to": "mia.chen@example.com",
+      "greeting": "Hi Mia,"
+     },
+     {
+      "to": "ned.fox@example.com",
+      "greeting": "Hi Ned,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Lou Grant"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Mia Chen"
+     },
+     {
+      "row_number": 4,
+      "Customer": "Ned Fox"
+     },
+     {
+      "row_number": 5,
+      "Customer": "Mike Rossi"
+     },
+     {
+      "row_number": 6,
+      "Customer": "Ola Berg"
+     },
+     {
+      "row_number": 7,
+      "Customer": "Pat Moore"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "5 asked once each; typo row: failed + owner alert",
+    "emails": [
+     {
+      "to": "lou.grant@example.com",
+      "greeting": "Hi Lou,"
+     },
+     {
+      "to": "mia.chen@example.com",
+      "greeting": "Hi Mia,"
+     },
+     {
+      "to": "ned.fox@example.com",
+      "greeting": "Hi Ned,"
+     },
+     {
+      "to": "ola.berg@example.com",
+      "greeting": "Hi Ola,"
+     },
+     {
+      "to": "pat.moore@example.com",
+      "greeting": "Hi Pat,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [
+     "Review requests: 1 job(s) need you"
+    ],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Lou Grant",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Mia Chen",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     },
+     {
+      "row_number": 4,
+      "Customer": "Ned Fox",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     },
+     {
+      "row_number": 5,
+      "Customer": "Mike Rossi",
+      "Review status": "failed: \"mike.rossi.gmail.com\" is not an email address - fix it, then clear this cell"
+     },
+     {
+      "row_number": 6,
+      "Customer": "Ola Berg",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     },
+     {
+      "row_number": 7,
+      "Customer": "Pat Moore",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J14",
+   "name": "Address looks fine but the mailbox does not exist (bounces later)",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "known limit: a bounce arrives later as an email",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Quinn Hale",
+     "Email": "quinn.hale.old@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "PASS*",
+    "why": "sent; the bounce comes back later as an email no workflow reads",
+    "emails": [
+     {
+      "to": "quinn.hale.old@example.com",
+      "greeting": "Hi Quinn,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Quinn Hale",
+      "Review sent": "2026-11-17"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS*",
+    "why": "sent; the bounce comes back later as an email no workflow reads",
+    "emails": [
+     {
+      "to": "quinn.hale.old@example.com",
+      "greeting": "Hi Quinn,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Quinn Hale",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J15",
+   "name": "Completed date typed as \"yesterday\"",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "asked, or the owner told the date is unreadable",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Ray Soto",
+     "Email": "ray.soto@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "yesterday",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "v1": {
+    "verdict": "BROKE",
+    "why": "never asked, nobody told (silent skip)",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Ray Soto"
+     }
+    ]
+   },
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "row marked unreadable date + owner told",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [
+     "Review requests: 1 job(s) need you"
+    ],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Ray Soto",
+      "Review status": "skipped: can't read Completed \"yesterday\" - fix the date, then clear this cell"
+     }
+    ]
+   }
+  },
+  {
+   "id": "X01",
+   "name": "v2: Gmail limit error on 1 of 3 valid addresses (SIMULATED)",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "2 sent, 1 row failed + owner alert, run completes",
+   "config_overrides": {},
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Sam Ruiz",
+     "Email": "sam.ruiz@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 3,
+     "Job ID": "J-1003",
+     "Customer": "Tia Lam",
+     "Email": "limit@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    },
+    {
+     "row_number": 4,
+     "Job ID": "J-1004",
+     "Customer": "Uma Roy",
+     "Email": "uma.roy@example.com",
+     "Phone": "",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "2 sent, 1 failed row, owner alerted, run completed",
+    "emails": [
+     {
+      "to": "sam.ruiz@example.com",
+      "greeting": "Hi Sam,"
+     },
+     {
+      "to": "uma.roy@example.com",
+      "greeting": "Hi Uma,"
+     }
+    ],
+    "texts": [],
+    "owner_alerts": [
+     "Review requests: 1 job(s) need you"
+    ],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Sam Ruiz",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     },
+     {
+      "row_number": 3,
+      "Customer": "Tia Lam",
+      "Review status": "failed: email - You have reached a limit for sending mail (SIMULATED, item 1) [line 2] - fix it, then clear this cell"
+     },
+     {
+      "row_number": 4,
+      "Customer": "Uma Roy",
+      "Review sent": "2026-11-17",
+      "Review status": "asked by email 2026-11-17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "J05-default",
+   "name": "J05 with the shipped default (sendSms false)",
+   "runs": [
+    "2026-11-17T15:00:00Z"
+   ],
+   "want": "no silent skip: row marked + owner told",
+   "config_overrides": {
+    "sendSms": false
+   },
+   "jobs_sheet": [
+    {
+     "row_number": 2,
+     "Job ID": "J-1002",
+     "Customer": "Dot Wallace",
+     "Email": "",
+     "Phone": "(617) 555-0133",
+     "Status": "Done",
+     "Completed": "2026-11-16",
+     "Review sent": "",
+     "Reminder sent": ""
+    }
+   ],
+   "expected_v2": {
+    "verdict": "PASS",
+    "why": "row marked \"no email\" + owner told",
+    "emails": [],
+    "texts": [],
+    "owner_alerts": [
+     "Review requests: 1 job(s) need you"
+    ],
+    "sheet_after": [
+     {
+      "row_number": 2,
+      "Customer": "Dot Wallace",
+      "Review status": "skipped: no email - ask in person, or turn on sendSms"
+     }
+    ]
+   }
+  }
+ ]
+}
