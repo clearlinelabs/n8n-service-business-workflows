@@ -1,5 +1,28 @@
 # Changelog
 
+## Customer Feedback & Rescue v2 (paid library, 2026-12-01)
+
+- **No more review gating.** v1 sent the Google review link only to customers who scored 9-10 on the follow-up survey. Google's Maps policy doesn't allow businesses to "selectively solicit positive reviews from customers", so v2 puts the same review link in the one survey email every customer gets, before any score exists. Scores 0-6 still send the owner a private alert. No score changes what a customer receives. Sheet columns are unchanged. (The workflow itself is in the paid library, not this repo; the entry is here so the change is public.)
+
+## Google Review Request Autopilot v2 (2026-12-01)
+
+Tested against 15 ugly jobs ([tests/review-gauntlet.json](tests/review-gauntlet.json)), each run inside n8n. v1 broke on 9 of them. v2 fixes:
+
+- **No broken links.** If Config `reviewLink` is still the placeholder, nothing is sent and you get one email a day (at the first send hour) until it's fixed. v1 emailed every customer the placeholder link.
+- **Day one is safe.** Jobs completed more than `maxJobAgeDays` (14) ago are marked `skipped: job older than 14 days` and never emailed; at most `maxPerRun` (25) messages per run. v1 emailed every finished job in the sheet on its first run, years back.
+- **One bad address no longer repeats emails every hour.** v1's Gmail step stopped the whole run at the first address it couldn't send to, so no row was marked and the next hourly run emailed the same customers again. v2 checks addresses before sending, Gmail and Twilio continue on error, the row says `failed: ...`, and you get one email listing the jobs that need you.
+- **One ask per customer.** The same email or phone asked in the last `askAgainAfterDays` (180), or a duplicate row in the same run, is skipped (`skipped: same customer asked on <date>`).
+- **"Completed", "finished", "closed" count as done** (`doneWords`), with spaces trimmed. v1 only accepted exactly "done".
+- **Phone-only customers:** texted when `sendSms` is true (v1's SMS node could never reach them: it came after the step that drops rows without an email); otherwise the row says `skipped: no email - ask in person, or turn on sendSms` and you're told.
+- **Unreadable Completed dates** (e.g. "yesterday") are marked and reported instead of skipped silently.
+- **Opt-out:** new `Do not contact` column (yes = never asked again); every message ends with "Reply STOP".
+- **Send window:** only between `sendFromHour` (9) and `sendUntilHour` (19) in your `timezone`. v1 ran every hour around the clock.
+- **Greetings:** "SMITH, JOHN" → "Hi John,"; company names → "Hi there,". v1 wrote "Hi SMITH,," and "Hi Oak,".
+- **`Review status` column** on every row: `asked by email <date>`, `asked + reminded ...`, `skipped: <why>`, `failed: <why>`, `stopped: Do not contact`.
+- Unchanged on purpose: it asks every finished job, happy or not. Google's review policy prohibits selectively soliciting positive reviews.
+
+Upgrade from v1: import the new `review-requests.json`, copy your values into the new **Config** (add `ownerEmail` and `timezone`), add two columns to the Jobs tab: `Review status` and `Do not contact`. Rows v1 already asked keep their dates; v2 sends their one reminder as usual. Connect Google Sheets + Gmail (Twilio only if `sendSms` is true), deactivate v1, activate v2.
+
 ## Missed Call Text-Back v3.1 (2026-12-01)
 
 - **Texts are sent again on current n8n.** The Twilio node's *To* field read `{{ $json.caller }}`. Current n8n (2.x) refuses the property name `caller` in expressions ("Cannot access "caller" due to security concerns"), so on those versions every text failed. v3.1 reads `{{ $json.smsTo }}`. Our earlier end-to-end runs replaced the Twilio node with a mock, so they didn't catch this. We now also run the real Twilio node.
