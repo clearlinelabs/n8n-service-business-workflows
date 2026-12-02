@@ -1,283 +1,511 @@
 {
- "name": "Google Review Request Autopilot",
- "nodes": [
-  {
-   "id": "de97eb3d-f43b-455b-8dce-bb29c0686802",
-   "name": "Setup notes",
-   "type": "n8n-nodes-base.stickyNote",
-   "typeVersion": 1,
-   "position": [
-    -420,
-    -260
-   ],
-   "parameters": {
-    "content": "## Review Request Autopilot\n\n**Setup (10 min)**\n1. Make a copy of the starter Google Sheet (link in your PDF).\n2. Open **Config** and paste your Sheet ID + business details.\n3. Connect credentials: Google Sheets, Gmail (Twilio optional).\n4. Click *Test workflow*, then **Activate**.\n\nBuilt by Clearline Sheets",
-    "height": 420,
-    "width": 380
-   }
-  },
-  {
-   "id": "6ddac78c-fb39-4bf9-9713-b4748c4df9d3",
-   "name": "Schedule",
-   "type": "n8n-nodes-base.scheduleTrigger",
-   "typeVersion": 1.2,
-   "position": [
-    0,
-    0
-   ],
-   "parameters": {
-    "rule": {
-     "interval": [
-      {
-       "field": "cronExpression",
-       "expression": "0 * * * *"
+  "name": "Google Review Request Autopilot (v2)",
+  "nodes": [
+    {
+      "id": "de97eb3d-f43b-455b-8dce-bb29c0686802",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -360
+      ],
+      "parameters": {
+        "content": "## Review Request Autopilot (v2)\n\n**Setup (10 min)**\n1. Make a copy of the starter Google Sheet. Jobs tab columns: Job ID, Customer, Email, Phone, Status, Completed, Review sent, Reminder sent, **Review status**, **Do not contact** (v2 adds the last two; add them to an older copy).\n2. Open **Config**: Sheet ID, business, your Google review link, ownerEmail, timezone.\n3. Connect Google Sheets + Gmail (Twilio only if `sendSms` is true).\n4. Click *Test workflow*, then **Activate**.\n\n**What v2 does**\n- Asks every finished job once (Status = any of `doneWords`), 2 h after the job, only between `sendFromHour` and `sendUntilHour` in your timezone; one reminder after `reminderAfterDays`.\n- Day one is safe: jobs older than `maxJobAgeDays` are marked skipped, never emailed; at most `maxPerRun` sends per run.\n- One ask per customer: same email/phone asked in the last `askAgainAfterDays` (or a duplicate row) = skipped.\n- Asks everyone, happy or not (Google's policy: don't selectively ask for positive reviews).\n- `Do not contact` = yes: never asked again. Customers who reply STOP: put yes there.\n- A bad address never stops the run: the row says `failed: ...` and you get one email listing rows that need you.\n- Placeholder review link = nothing is sent; you get a reminder at the first send hour.\n\nBuilt by Clearline Labs",
+        "height": 620,
+        "width": 460
       }
-     ]
-    }
-   }
-  },
-  {
-   "id": "39e72e0c-941d-43b5-83c8-3b4f99b175f7",
-   "name": "Config",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    240,
-    0
-   ],
-   "parameters": {
-    "jsCode": "// EDIT THESE VALUES ONCE, then activate the workflow\nreturn [{ json: {\n  \"twilioNumber\": \"YOUR_TWILIO_NUMBER\",\n  \"sheetId\": \"PASTE_SHEET_ID\",\n  \"business\": \"Your Business\",\n  \"reviewLink\": \"https://g.page/r/YOUR_REVIEW_LINK\",\n  \"hoursAfterJob\": 2,\n  \"reminderAfterDays\": 3,\n  \"fromName\": \"Your Name\"\n} }];"
-   }
-  },
-  {
-   "id": "9382e79d-708e-4e68-aa0c-bf7c07cecf75",
-   "name": "Read Jobs",
-   "type": "n8n-nodes-base.googleSheets",
-   "typeVersion": 4.7,
-   "position": [
-    480,
-    0
-   ],
-   "parameters": {
-    "options": {},
-    "resource": "sheet",
-    "operation": "read",
-    "sheetName": {
-     "__rl": true,
-     "mode": "name",
-     "value": "Jobs"
     },
-    "documentId": {
-     "__rl": true,
-     "mode": "id",
-     "value": "={{ $('Config').first().json.sheetId }}"
-    }
-   },
-   "credentials": {
-    "googleSheetsOAuth2Api": {
-     "id": "",
-     "name": ""
-    }
-   }
-  },
-  {
-   "id": "4c2b10a4-7d5f-4a4a-a3a6-2415a2fe42a5",
-   "name": "Pick jobs",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    720,
-    0
-   ],
-   "parameters": {
-    "jsCode": "const C = $('Config').first().json;\nconst today = new Date(); today.setHours(0,0,0,0);\nconst iso = d => d.toISOString().slice(0,10);\nconst parse = v => { if (!v && v !== 0) return null; if (typeof v === 'number') { const d = new Date(Date.UTC(1899,11,30) + v*864e5); return isNaN(d) ? null : d; } const d = new Date(v); return isNaN(d) ? null : d; };\nconst num = v => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); return isNaN(n) ? 0 : n; };\nconst days = (a, b) => Math.floor((b - a) / 864e5);\nconst fill = (t, o) => t.replace(/\\{(\\w+)\\}/g, (_, k) => (o[k] ?? ''));\n\nconst out = [];\nfor (const it of $input.all()) {\n  const r = it.json; if (String(r['Status']).toLowerCase() !== 'done' || !r['Email']) continue;\n  const done = parse(r['Completed']); if (!done) continue;\n  const first = (String(r['Customer']||'').split(' ')[0]) || 'there';\n  if (!r['Review sent']) {\n    if ((Date.now() - done) / 36e5 < C.hoursAfterJob) continue;\n    out.push({ json: { row_number: r.row_number, stage: 'Review sent', email: r['Email'], phone: r['Phone'] || '',\n      subject: `Thanks from ${C.business} - quick favor?`,\n      body: `Hi ${first},\\n\\nThank you for choosing ${C.business}. If you were happy with the work, would you leave us a quick Google review? It takes 30 seconds and means a lot to a local business:\\n${C.reviewLink}\\n\\nThank you!\\n${C.fromName}`,\n      sms: `Hi ${first}, thanks for choosing ${C.business}! Would you leave us a quick review? ${C.reviewLink}` } });\n  } else if (!r['Reminder sent'] && days(parse(r['Review sent']) || done, today) >= C.reminderAfterDays) {\n    out.push({ json: { row_number: r.row_number, stage: 'Reminder sent', email: r['Email'], phone: r['Phone'] || '',\n      subject: `Still have 30 seconds, ${first}?`,\n      body: `Hi ${first},\\n\\nJust a friendly reminder - if you have a moment, a short review really helps us:\\n${C.reviewLink}\\n\\nThanks again,\\n${C.fromName}`,\n      sms: `Friendly reminder from ${C.business}: ${C.reviewLink}` } });\n  }\n}\nreturn out;"
-   }
-  },
-  {
-   "id": "e4d52ab2-b74f-4df1-9977-7398db3a048a",
-   "name": "Send email",
-   "type": "n8n-nodes-base.gmail",
-   "typeVersion": 2.1,
-   "position": [
-    960,
-    0
-   ],
-   "parameters": {
-    "sendTo": "={{ $json.email }}",
-    "subject": "={{ $json.subject }}",
-    "message": "={{ $json.body }}",
-    "options": {
-     "appendAttribution": false
+    {
+      "id": "6ddac78c-fb39-4bf9-9713-b4748c4df9d3",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      }
     },
-    "resource": "message",
-    "emailType": "text",
-    "operation": "send"
-   },
-   "credentials": {
-    "gmailOAuth2": {
-     "id": "",
-     "name": ""
-    }
-   }
-  },
-  {
-   "id": "4356617e-5771-47c5-a79e-5b61061b238c",
-   "name": "Send SMS (optional)",
-   "type": "n8n-nodes-base.twilio",
-   "typeVersion": 1,
-   "position": [
-    1200,
-    200
-   ],
-   "parameters": {
-    "to": "={{ $json.phone }}",
-    "from": "={{ $('Config').first().json.twilioNumber }}",
-    "message": "={{ $json.sms }}",
-    "operation": "send"
-   },
-   "disabled": true,
-   "credentials": {
-    "twilioApi": {
-     "id": "",
-     "name": ""
-    }
-   }
-  },
-  {
-   "id": "4085a7a2-7835-4d12-8e41-2321ac59e71d",
-   "name": "Mark sent",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    1440,
-    0
-   ],
-   "parameters": {
-    "jsCode": "const p = $('Pick jobs').item.json;\nreturn { json: { row_number: p.row_number, [p.stage]: new Date().toISOString().slice(0,10) } };",
-    "mode": "runOnceForEachItem"
-   }
-  },
-  {
-   "id": "57644605-d280-4a5e-b341-3f3deff60722",
-   "name": "Update Jobs",
-   "type": "n8n-nodes-base.googleSheets",
-   "typeVersion": 4.7,
-   "position": [
-    1680,
-    0
-   ],
-   "parameters": {
-    "columns": {
-     "value": {},
-     "schema": [],
-     "mappingMode": "autoMapInputData",
-     "matchingColumns": [
-      "row_number"
-     ],
-     "attemptToConvertTypes": false,
-     "convertFieldsToString": false
+    {
+      "id": "39e72e0c-941d-43b5-83c8-3b4f99b175f7",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// EDIT THESE VALUES ONCE, then activate the workflow (v2)\nreturn [{ json: {\n  \"sheetId\": \"PASTE_SHEET_ID\",\n  \"business\": \"Your Business\",\n  \"fromName\": \"Your Name\",\n  \"reviewLink\": \"https://g.page/r/YOUR_REVIEW_LINK\",\n  \"ownerEmail\": \"you@yourbusiness.com\",\n  \"timezone\": \"America/New_York\",\n  \"sendFromHour\": 9,\n  \"sendUntilHour\": 19,\n  \"hoursAfterJob\": 2,\n  \"reminderAfterDays\": 3,\n  \"maxJobAgeDays\": 14,\n  \"askAgainAfterDays\": 180,\n  \"maxPerRun\": 25,\n  \"doneWords\": \"done,completed,complete,finished,closed\",\n  \"sendSms\": false,\n  \"twilioNumber\": \"YOUR_TWILIO_NUMBER\"\n} }];"
+      }
     },
-    "options": {},
-    "resource": "sheet",
-    "operation": "update",
-    "sheetName": {
-     "__rl": true,
-     "mode": "name",
-     "value": "Jobs"
+    {
+      "id": "9382e79d-708e-4e68-aa0c-bf7c07cecf75",
+      "name": "Read Jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "options": {},
+        "resource": "sheet",
+        "operation": "read",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Jobs"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheetId }}"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
     },
-    "documentId": {
-     "__rl": true,
-     "mode": "id",
-     "value": "={{ $('Config').first().json.sheetId }}"
+    {
+      "id": "4c2b10a4-7d5f-4a4a-a3a6-2415a2fe42a5",
+      "name": "Pick jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// v2: decides, for every row, ask / remind / skip (with the reason written back to the sheet).\nconst C = $('Config').first().json;\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst digits = s => String(s ?? '').replace(/\\D/g, '');\nconst emailOk = e => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e);\nconst parse = v => { if (!v && v !== 0) return null; if (typeof v === 'number') { const d = new Date(Date.UTC(1899,11,30) + v*864e5); return isNaN(d) ? null : d; }\n  const s = String(v).trim(); const d = /^\\d{4}-\\d{2}-\\d{2}$/.test(s) ? new Date(s + 'T12:00:00Z') : new Date(s); return isNaN(d) ? null : d; };\nconst link = String(C.reviewLink || '');\nif (/YOUR_|PASTE_/i.test(link) || !/^https?:\\/\\/\\S+$/.test(link)) return [];   // Setup check tells the owner\nconst tz = C.timezone || 'America/New_York';\nconst now = Date.now();\nconst localDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));\nconst hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(now)));\nconst inWindow = hour >= Number(C.sendFromHour ?? 9) && hour < Number(C.sendUntilHour ?? 19);\nconst doneWords = String(C.doneWords || 'done').split(',').map(norm);\nconst firstName = raw => { let s = String(raw || '').trim();\n  if (!s || /\\b(llc|inc|co|corp|ltd|mgmt|management|property|properties|company|group|services|hoa)\\b/i.test(s)) return 'there';\n  if (s.includes(',')) s = s.split(',').slice(1).join(' ').trim() || s.split(',')[0];\n  s = s.replace(/^(mr|mrs|ms|miss|dr)\\.?\\s+/i, '');\n  const f = s.split(/\\s+/)[0] || ''; return f ? f[0].toUpperCase() + f.slice(1).toLowerCase() : 'there'; };\nconst key = r => { const e = norm(r['Email']); return emailOk(e) ? e : (digits(r['Phone']).slice(-10) || null); };\nconst rows = $input.all().map(i => i.json).filter(r => r && r.row_number);\n// Every customer already asked (any row): contact -> latest ask date. Repeat customers and duplicate rows ask once.\nconst asked = {};\nfor (const r of rows) { const k = key(r), d = parse(r['Review sent']); if (k && d && (!asked[k] || d > asked[k])) asked[k] = d; }\nconst out = []; let sends = 0;\nconst mark = (r, status) => out.push({ json: { action: 'mark', row_number: r.row_number, status } });\nfor (const r of rows) {\n  if (!doneWords.includes(norm(r['Status']))) continue;\n  const st = norm(r['Review status']);\n  if (st.startsWith('skipped') || st.startsWith('failed') || st.startsWith('stop')) continue;   // decided before, or waiting for you\n  if (/^(y|yes|x|true|stop)$/.test(norm(r['Do not contact']))) { mark(r, 'stopped: Do not contact'); continue; }\n  const done = parse(r['Completed']);\n  if (!done) { mark(r, `skipped: can't read Completed \"${r['Completed'] ?? ''}\" - fix the date, then clear this cell`); continue; }\n  const e = norm(r['Email']), ph = digits(r['Phone']), k = key(r), first = firstName(r['Customer']);\n  const channel = emailOk(e) ? 'email' : (C.sendSms && ph.length >= 10 ? 'sms' : null);\n  const base = { row_number: r.row_number, email: e, smsTo: ph.length === 10 ? '+1' + ph : (ph ? '+' + ph : ''), first };\n  if (!r['Review sent']) {\n    if ((now - done) / 864e5 > Number(C.maxJobAgeDays ?? 14)) { mark(r, `skipped: job older than ${C.maxJobAgeDays ?? 14} days`); continue; }\n    if ((now - done) / 36e5 < Number(C.hoursAfterJob ?? 2)) continue;\n    if (k && asked[k]) { mark(r, `skipped: same customer asked on ${localDay(asked[k])}`); continue; }\n    if (!channel) { mark(r, r['Email'] ? `failed: \"${r['Email']}\" is not an email address - fix it, then clear this cell`\n                                       : 'skipped: no email - ask in person, or turn on sendSms'); continue; }\n    if (!inWindow || sends >= Number(C.maxPerRun ?? 25)) continue;   // waits for the next run\n    asked[k] = new Date(now); sends++;\n    out.push({ json: { ...base, action: channel, stage: 'Review sent',\n      subject: `Thanks from ${C.business} - quick favor?`,\n      body: `Hi ${first},\\n\\nThank you for choosing ${C.business}. Would you leave us a quick Google review? It takes 30 seconds and helps a local business a lot:\\n${link}\\n\\nThank you!\\n${C.fromName}\\n\\n(Reply STOP and we won't ask again.)`,\n      sms: `Hi ${first}, thanks for choosing ${C.business}! Would you leave us a quick Google review? ${link} Reply STOP to opt out.` } });\n  } else if (!r['Reminder sent'] && (!st || st.startsWith('asked'))) {\n    const sent = parse(r['Review sent']);\n    if (!sent || (now - sent) / 864e5 < Number(C.reminderAfterDays ?? 3)) continue;\n    if (!channel || !inWindow || sends >= Number(C.maxPerRun ?? 25)) continue;\n    sends++;\n    out.push({ json: { ...base, action: channel, stage: 'Reminder sent',\n      subject: `Still have 30 seconds, ${first}?`,\n      body: `Hi ${first},\\n\\nJust one friendly reminder - if you have a moment, a short review really helps us:\\n${link}\\n\\nThanks again,\\n${C.fromName}\\n\\n(This is the last one. Reply STOP and we won't ask again.)`,\n      sms: `Friendly reminder from ${C.business}: ${link} (last one - reply STOP to opt out)` } });\n  }\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "e6313437-d697-4610-a63c-e858084e0d78",
+      "name": "Setup check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -220
+      ],
+      "parameters": {
+        "jsCode": "// v2: never email customers a placeholder review link. Tells the owner once a day (first send hour) instead.\nconst C = $('Config').first().json;\nconst link = String(C.reviewLink || '');\nconst linkBad = /YOUR_|PASTE_/i.test(link) || !/^https?:\\/\\/\\S+$/.test(link);\nconst hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: C.timezone || 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));\nconst owner = String(C.ownerEmail || '');\nif (!linkBad || hour !== Number(C.sendFromHour ?? 9) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(owner) || /yourbusiness/i.test(owner)) return [];\nreturn [{ json: { subject: 'Review requests PAUSED: your review link is not set',\n  body: `Your review request workflow sent nothing today because Config \"reviewLink\" is still \"${link}\".\\n\\n` +\n    `Paste your own Google review link (Google Business Profile > Ask for reviews > copy link) into Config, and the workflow picks up where it left off.` } }];"
+      }
+    },
+    {
+      "id": "d7950229-56bb-4e09-b652-62b5cb153629",
+      "name": "Setup alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        -220
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Config').first().json.ownerEmail }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        },
+        "resource": "message",
+        "emailType": "text",
+        "operation": "send"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "4f50ec55-cd05-416e-9641-fca0b0979819",
+      "name": "Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3ad1b77-c12d-490c-a767-e5b7115bded2",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "email",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e4d52ab2-b74f-4df1-9977-7398db3a048a",
+      "name": "Send email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        -100
+      ],
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        },
+        "resource": "message",
+        "emailType": "text",
+        "operation": "send"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "392bd1ce-0130-4dd8-a2c0-77e60c98150f",
+      "name": "Text?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "06273e9d-eb08-4d7a-bb29-df7ef991630e",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "sms",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4356617e-5771-47c5-a79e-5b61061b238c",
+      "name": "Send text",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "to": "={{ $json.smsTo }}",
+        "from": "={{ $('Config').first().json.twilioNumber }}",
+        "message": "={{ $json.sms }}",
+        "operation": "send"
+      },
+      "credentials": {
+        "twilioApi": {
+          "id": "",
+          "name": "Twilio account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "039446ed-ad9f-49d6-8a05-fc7683499e83",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// v2: one sheet update per row: the date in the right column + \"Review status\" (what happened, in words).\nconst C = $('Config').first().json;\nconst p = $('Pick jobs').item.json, r = $json || {};\nconst day = new Intl.DateTimeFormat('en-CA', { timeZone: C.timezone || 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());\nif (p.action === 'mark') return { json: { row_number: p.row_number, 'Review status': p.status } };\nconst err = r.error ? String(r.error.message || r.error.description || r.error) : '';\nif (!err && (r.id || r.sid)) return { json: { row_number: p.row_number, [p.stage]: day,\n  'Review status': (p.stage === 'Review sent' ? 'asked' : 'asked + reminded') + ` by ${p.action} ${day}` } };\nreturn { json: { row_number: p.row_number, 'Review status': `failed: ${p.action} - ${(err || 'no message id').replace(/\\s+/g, ' ').slice(0, 200)} - fix it, then clear this cell` } };",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "57644605-d280-4a5e-b341-3f3deff60722",
+      "name": "Update Jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "columns": {
+          "value": {},
+          "schema": [],
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "row_number"
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {},
+        "resource": "sheet",
+        "operation": "update",
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Jobs"
+        },
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheetId }}"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "a80cb208-b37e-41ef-9b61-6739d8cc0348",
+      "name": "Needs you?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// v2: one email to the owner when this run left rows that need a person (bad address, no email, unreadable date, send error).\nconst C = $('Config').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => /^(failed|skipped: no email|skipped: can't read)/.test(String(r['Review status'] || '')));\nconst owner = String(C.ownerEmail || '');\nif (!rows.length || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(owner) || /yourbusiness/i.test(owner)) return [];\nreturn [{ json: { subject: `Review requests: ${rows.length} job(s) need you`,\n  body: 'These rows in your Jobs sheet got no review request:\\n\\n' + rows.map(r => `Row ${r.row_number}: ${r['Review status']}`).join('\\n') +\n    '\\n\\nFix the row, then clear its \"Review status\" cell, and the next run picks it up.' } }];"
+      }
+    },
+    {
+      "id": "8b92e7db-cc48-44b3-b8d2-793a04f709b5",
+      "name": "Alert owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "sendTo": "={{ $('Config').first().json.ownerEmail }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        },
+        "resource": "message",
+        "emailType": "text",
+        "operation": "send"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
     }
-   },
-   "credentials": {
-    "googleSheetsOAuth2Api": {
-     "id": "",
-     "name": ""
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Jobs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Setup check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Setup check": {
+      "main": [
+        [
+          {
+            "node": "Setup alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Jobs": {
+      "main": [
+        [
+          {
+            "node": "Pick jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick jobs": {
+      "main": [
+        [
+          {
+            "node": "Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email?": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Text?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text?": {
+      "main": [
+        [
+          {
+            "node": "Send text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send text": {
+      "main": [
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result": {
+      "main": [
+        [
+          {
+            "node": "Update Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Jobs": {
+      "main": [
+        [
+          {
+            "node": "Needs you?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs you?": {
+      "main": [
+        [
+          {
+            "node": "Alert owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
-   }
-  }
- ],
- "connections": {
-  "Schedule": {
-   "main": [
-    [
-     {
-      "node": "Config",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
   },
-  "Config": {
-   "main": [
-    [
-     {
-      "node": "Read Jobs",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
+  "settings": {
+    "executionOrder": "v1"
   },
-  "Read Jobs": {
-   "main": [
-    [
-     {
-      "node": "Pick jobs",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
   },
-  "Pick jobs": {
-   "main": [
-    [
-     {
-      "node": "Send email",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "Send SMS (optional)",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Send email": {
-   "main": [
-    [
-     {
-      "node": "Mark sent",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Mark sent": {
-   "main": [
-    [
-     {
-      "node": "Update Jobs",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  }
- },
- "settings": {
-  "executionOrder": "v1"
- },
- "pinData": {},
- "meta": {
-  "templateCredsSetupCompleted": false
- },
- "tags": []
+  "tags": []
 }
